@@ -1,0 +1,3 @@
+/* 人権カードバトル — カスタムスタイル（Issue #3 で index.html から分離） */
+#zoomModal{overflow:auto;align-items:safe center}#decision{background:#17202a;border:1px solid #b69a61;border-radius:14px;padding:13px;margin-top:8px;color:#ffeab4;font-size:14px}#decision button{padding:9px;border-radius:7px;width:100%;margin-top:9px;font-weight:bold;background:#e9c879;color:#261e14}#decision button.danger{background:#a82e32;color:white}
+.hr-card.unplayable{cursor:zoom-in} .hr-card:focus-visible{outline:3px solid gold}

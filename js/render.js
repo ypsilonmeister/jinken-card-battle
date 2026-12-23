@@ -1,0 +1,161 @@
+// 人権カードバトル — 描画とイベント登録・初期化
+// Issue #3 で index.html から分割（元の記述順どおり）
+
+/**
+ * UI 描画
+ */
+function renderTrustChips(containerId, count, maxCount) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  for (let i = 0; i < maxCount; i++) {
+    const chip = document.createElement('span');
+    const active = i < count;
+    chip.className = `trust-chip ${active ? 'active' : 'lost'}`;
+    chip.textContent = active ? '信' : '✕';
+    el.appendChild(chip);
+  }
+}
+
+function renderField(containerId, cards) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  const slotCount = Math.max(4, cards.length);
+
+  for (let i = 0; i < slotCount; i++) {
+    const c = cards[i];
+    const slot = document.createElement('div');
+    slot.className = `field-slot ${c && c.isContract ? 'contract-slot' : ''}`;
+
+    if (!c) {
+      const label = document.createElement('span');
+      label.className = 'field-slot-label';
+      label.textContent = i === 3 ? 'ルール・契約' : '権利・永続';
+      slot.appendChild(label);
+    } else {
+      const div = document.createElement('div');
+      div.className = `field-card ${c.isContract ? 'contract-card' : ''}`;
+      const extra = c.id === 'kinro' ? `<span class="text-[9px] text-[#9e2a2b] font-bold">過労 ${c.kinroCounter}/3</span>` : `<span class="text-[9px] text-[#554c3d]">${c.type}</span>`;
+      div.innerHTML = `
+        <div class="flex items-center justify-between gap-1">
+          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#1d232b] border border-[#ebd07f] text-[#ebd07f] text-[9px] font-bold shrink-0">${c.cost}</span>
+          ${extra}
+        </div>
+        <div class="art-frame h-[64px] my-1">
+          ${getCardArtSvg(c.id)}
+        </div>
+        <div class="font-serif-jp font-bold text-[10.5px] leading-tight text-[#1e1b18] line-clamp-2 text-center">《${c.name}》</div>
+      `;
+      div.addEventListener('click', () => openCardZoom(c));
+      slot.appendChild(div);
+    }
+    el.appendChild(slot);
+  }
+}
+
+function renderHand() {
+  const el = document.getElementById('playerHand');
+  el.innerHTML = '';
+  const isMyTurn = state.active === 'player' && !state.gameOver && !state.busy;
+
+  state.player.hand.forEach(card => {
+    const usable = isMyTurn && canPlayCard('player', card);
+    const faction = getCardFaction(card.id);
+    const div = document.createElement('div');
+    const typeColor =
+      card.type === 'UR' ? 'bg-[#c9a24b] text-[#1c1406]' :
+      card.type === 'カウンター' ? 'bg-[#9e2a2b] text-white' :
+      card.type === '権利' ? 'bg-[#2a5444] text-[#e8f5ef]' :
+      'bg-[#38465c] text-[#e8eef7]';
+
+    div.className = `hr-card faction-${faction} shrink-0 w-[168px] sm:w-[178px] rounded-xl p-2.5 flex flex-col justify-between ${card.type === 'UR' ? 'type-ur' : ''} ${usable ? 'playable' : 'unplayable'}`;
+
+    div.innerHTML = `
+      <div>
+        <div class="flex items-start justify-between gap-1 mb-1">
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${typeColor}">${card.type}</span>
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1d232b] border border-[#ebd07f] text-[#ebd07f] text-xs font-bold shrink-0">${card.cost}</span>
+        </div>
+        <div class="font-serif-jp font-black text-[12.5px] leading-snug mb-1.5 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
+        <div class="art-frame ${card.type === 'UR' ? 'ur-frame' : ''} h-[78px] mb-1.5">
+          ${getCardArtSvg(card.id)}
+        </div>
+        <p class="text-[10.5px] leading-snug ${card.type === 'UR' ? 'text-[#f2e7ca]' : 'text-[#3a3329]'}">${card.text}</p>
+      </div>
+      <p class="text-[9px] italic mt-1.5 pt-1 border-t ${card.type === 'UR' ? 'border-[#c9a24b]/35 text-[#d7be7a]' : 'border-[#b5985b]/35 text-[#6b604e]'} leading-tight">
+        ${card.flavor}
+      </p>
+    `;
+
+    div.tabIndex=0;div.setAttribute('role','button');
+    div.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();div.click()}};
+    div.onclick=()=>openCardZoom(card);
+    el.appendChild(div);
+  });
+}
+
+function render() {
+  // ターン表示
+  const turnBadge = document.getElementById('turnBadge');
+  turnBadge.textContent = `TURN ${state.turn} / ${state.active === 'player' ? 'あなた' : 'CPU'}`;
+
+  // CPU
+  document.getElementById('cpuHpText').textContent = `${state.cpu.hp} / ${state.cpu.maxHp}`;
+  document.getElementById('cpuHpBar').style.width = `${(state.cpu.hp / state.cpu.maxHp) * 100}%`;
+  document.getElementById('cpuMana').textContent = `${state.cpu.mana}/${state.cpu.maxMana}`;
+  document.getElementById('cpuHandCount').textContent = state.cpu.hand.length;
+  document.getElementById('cpuDeckCount').textContent = state.cpu.deck.length;
+  document.getElementById('cpuShieldBadge').classList.toggle('hidden', !state.cpu.shield);
+  document.getElementById('cpuSilenceBadge').classList.toggle('hidden', !state.cpu.silence);
+  renderTrustChips('cpuTrustChips', state.cpu.trust, state.cpu.maxTrust);
+  renderField('cpuField', state.cpu.field);
+
+  // Player
+  document.getElementById('playerHpText').textContent = `${state.player.hp} / ${state.player.maxHp}`;
+  document.getElementById('playerHpBar').style.width = `${(state.player.hp / state.player.maxHp) * 100}%`;
+  document.getElementById('playerMana').textContent = `${state.player.mana}/${state.player.maxMana}`;
+  document.getElementById('playerHandCount').textContent = state.player.hand.length;
+  document.getElementById('playerDeckCount').textContent = state.player.deck.length;
+  document.getElementById('playerShieldBadge').classList.toggle('hidden', !state.player.shield);
+  document.getElementById('playerSilenceBadge').classList.toggle('hidden', !state.player.silence);
+  renderTrustChips('playerTrustChips', state.player.trust, state.player.maxTrust);
+  renderField('playerField', state.player.field);
+
+  // Hand & controls
+  renderHand();
+  document.getElementById('endTurnBtn').disabled = state.active !== 'player' || state.gameOver || state.busy;
+
+  // ログ
+  document.getElementById('battleLog').innerHTML = state.logs.map(l => `&gt; ${l}`).join('<br>');
+
+  // ヒント
+  const hintEl = document.getElementById('handHint');
+  const hoarding = state.active === 'player' && !state.gameOver && state.player.hand.length >= 8 && state.player.deck.length > 0;
+  if (hoarding) {
+    hintEl.textContent = `抱え込み注意：このまま終えると次のドローで${state.player.trust <= 1 ? '即敗北' : '信頼 −1'}`;
+  } else if (state.player.hp <= 3 && !state.player.usedUmaregu) {
+    hintEl.textContent = '《生具別尊》降臨条件を満たしています';
+  } else if (state.player.hp <= 5) {
+    hintEl.textContent = '《違憲立法審査権》が発動可能です';
+  } else {
+    hintEl.textContent = '';
+  }
+}
+
+// イベント登録
+document.getElementById('endTurnBtn').addEventListener('click', onPlayerEndTurn);
+document.getElementById('restartBtnTop').addEventListener('click', startGame);
+document.getElementById('rematchBtn').addEventListener('click', startGame);
+
+document.getElementById('rulesBtn').addEventListener('click', () => {
+  document.getElementById('rulesModal').classList.remove('hidden');
+});
+document.getElementById('closeRulesBtn').addEventListener('click', () => {
+  document.getElementById('rulesModal').classList.add('hidden');
+});
+
+document.getElementById('zoomModal').addEventListener('click', () => {
+  document.getElementById('zoomModal').classList.add('hidden');
+});
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('zoomModal').classList.add('hidden')});
+window.addEventListener('load', startGame);
