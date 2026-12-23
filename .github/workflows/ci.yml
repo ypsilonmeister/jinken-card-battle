@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: index.html exists and is not empty
+        run: test -s index.html
+
+      - name: Extract inline scripts and syntax-check with node
+        run: |
+          python3 - <<'PYEOF'
+          import re, pathlib
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          scripts = [m.group(1) for m in re.finditer(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S | re.I)]
+          assert scripts, "no inline script found"
+          for i, s in enumerate(scripts):
+              pathlib.Path(f"/tmp/inline-{i}.js").write_text(s, encoding="utf-8")
+          print(f"extracted {len(scripts)} script(s)")
+          PYEOF
+          for f in /tmp/inline-*.js; do node --check "$f"; done
+
+      - name: Parse HTML and check required elements
+        run: |
+          python3 - <<'PYEOF'
+          from html.parser import HTMLParser
+          import pathlib
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          class P(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.ids = set()
+                  self.has_title = False
+              def handle_starttag(self, tag, attrs):
+                  d = dict(attrs)
+                  if "id" in d:
+                      self.ids.add(d["id"])
+                  if tag == "title":
+                      self.has_title = True
+          p = P()
+          p.feed(html)
+          p.close()
+          required = {"app", "playerHand", "cpuField", "playerField", "endTurnBtn", "rulesModal", "gameOverModal", "turnBadge", "battleLog", "playerDeckCount", "cpuDeckCount"}
+          missing = required - p.ids
+          assert not missing, f"missing element ids: {sorted(missing)}"
+          assert p.has_title, "missing <title>"
+          assert "人権カードバトル" in html, "title text not found"
+          print("HTML parse and required elements OK")
+          PYEOF
