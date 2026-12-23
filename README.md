@@ -2,6 +2,8 @@
 
 「奪えば勝てる。ただし、奪いすぎると自分が終わる。」
 
+**▶ ブラウザですぐ遊べます: https://ypsilonmeister.github.io/jinken-card-battle/**
+
 CPU（国家・統制側）と対戦する、ブラウザで遊べる1人用カードバトルです。`index.html` と `css/`・`js/` の静的ファイルで動作します。
 
 ## 経緯
@@ -17,8 +19,9 @@ CPU（国家・統制側）と対戦する、ブラウザで遊べる1人用カ�
 
 ファイル分割したため、ブラウザで直接開くのではなく、HTTP 配信で遊ぶ形になりました。
 
+- 公開版で遊ぶ: https://ypsilonmeister.github.io/jinken-card-battle/ （GitHub Pages で公開中）
 - ローカルで遊ぶ: このフォルダで `python3 -m http.server 8000` を実行し、ブラウザで `http://localhost:8000` を開く
-- GitHub Pages での公開は Issue #9 で扱います
+- ダウンロード配布は GitHub Releases からどうぞ（静的ファイル一式の zip です。展開したフォルダで上記のローカルサーバーを立てて遊びます）
 
 ## ファイル構成
 
