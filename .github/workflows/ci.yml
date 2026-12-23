@@ -14,21 +14,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: index.html exists and is not empty
-        run: test -s index.html
-
-      - name: Extract inline scripts and syntax-check with node
+      - name: Required files exist and are not empty
         run: |
-          python3 - <<'PYEOF'
-          import re, pathlib
-          html = pathlib.Path("index.html").read_text(encoding="utf-8")
-          scripts = [m.group(1) for m in re.finditer(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S | re.I)]
-          assert scripts, "no inline script found"
-          for i, s in enumerate(scripts):
-              pathlib.Path(f"/tmp/inline-{i}.js").write_text(s, encoding="utf-8")
-          print(f"extracted {len(scripts)} script(s)")
-          PYEOF
-          for f in /tmp/inline-*.js; do node --check "$f"; done
+          for f in index.html css/tailwind.css css/style.css js/art.js js/cards.js js/game.js js/cpu.js js/render.js; do
+            test -s "$f" || { echo "missing or empty: $f"; exit 1; }
+          done
+
+      - name: Syntax-check JavaScript files with node
+        run: |
+          for f in js/*.js; do node --check "$f"; done
 
       - name: Parse HTML and check required elements
         run: |
