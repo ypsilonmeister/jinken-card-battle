@@ -41,8 +41,9 @@
     .table-felt {
       background-image:
         radial-gradient(rgba(201, 162, 75, 0.06) 1px, transparent 1px),
-        linear-gradient(180deg, rgba(201, 162, 75, 0.04) 0%, transparent 15%, transparent 85%, rgba(201, 162, 75, 0.05) 100%);
-      background-size: 26px 26px, 100% 100%;
+        linear-gradient(180deg, rgba(201, 162, 75, 0.04) 0%, transparent 15%, transparent 85%, rgba(201, 162, 75, 0.05) 100%),
+        radial-gradient(circle at 50% 45%, #232a35 0%, var(--bg-table) 72%, #0e1115 100%);
+      background-size: 26px 26px, 100% 100%, 100% 100%;
     }
 
     /* 羊皮紙カードスタイル */
@@ -476,6 +477,7 @@
         <p><strong class="text-[#ebd07f]">《社会契約》→《抵抗権》：</strong> 場に《社会契約》がある状態で相手が《公共の福祉》を使うと、自動で破棄され手札に<strong>《抵抗権》（コスト0・3ダメージ）</strong>が加わります。</p>
         <p>《情報公開請求》は防御をすり抜け、《公共の福祉》を解除して信頼を1削ります。相手が構えていなければ1枚引きます。防御の重ねがけはできません。</p>
         <p>公約枯渇 ｜ 空の山札から引こうとするたびに信頼が1減ります。</p>
+        <p><strong class="text-[#e38787]">公約の抱え込み：</strong> 手札が8枚以上のときに引くと、引いた1枚は破棄され、信頼が1減ります。信頼が0になれば即敗北です。</p>
         <p><strong class="text-[#ebd07f]">UR（降臨神）：</strong> 《生具別尊》は尊厳3以下でのみ降臨でき（1試合1回）、《リヴァイアサン》は双方の《権利》をすべて破壊します。</p>
       </div>
     </div>
@@ -668,8 +670,14 @@
         else if(card.isAttack&&o.shield)msg+=' ／ 防御を解除。カードの効果は無効。';
         else if(id==='danketsu')msg+=' ／ 基本打点 '+Math.max(1,p.field.length);
         if(ok&&['gakumon','senkyo','mokuhi',...(!o.shield?['disclosure']:[])].includes(id)){
-          const n=Math.max(0,(id==='gakumon'?2:1)-p.deck.length);
-          if(n)msg+=' ／ 山札不足で信頼 −'+n+(n>=p.trust?'。即敗北します。':'');
+          let hand=p.hand.length-1,deck=p.deck.length,empty=0,hoard=0;
+          for(let i=0;i<(id==='gakumon'?2:1);i++){
+            if(!deck)empty++;
+            else{deck--;if(hand>=8)hoard++;else hand++;}
+          }
+          if(empty)msg+=' ／ 山札不足で信頼 −'+empty;
+          if(hoard)msg+=' ／ 抱え込みで信頼 −'+hoard;
+          if(empty+hoard>=p.trust)msg+='。即敗北します。';
         }
         const d=document.createElement('div');d.id='decision';d.textContent=msg;mount.append(d);
         if(ok){const b=document.createElement('button');b.id='commit';b.textContent=msg.includes('即敗北')?'敗北を承知で発動':'《'+card.name+'》を発動';if(msg.includes('即敗北'))b.className='danger';
@@ -924,8 +932,7 @@
       }
       if (side.hand.length >= 8) {
         side.deck.pop();
-        side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を出し尽くした。信頼 −1。');checkGameOver();
-        if (!silent) addLog(`${sideKey === 'player' ? 'あなた' : 'CPU'}は手札上限のため1枚破棄した。`);
+        side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を抱え込みすぎた。1枚破棄、信頼 −1。');checkGameOver();
         return;
       }
       side.hand.push(side.deck.pop());
@@ -1414,7 +1421,10 @@
 
       // ヒント
       const hintEl = document.getElementById('handHint');
-      if (state.player.hp <= 3 && !state.player.usedUmaregu) {
+      const hoarding = state.active === 'player' && !state.gameOver && state.player.hand.length >= 8 && state.player.deck.length > 0;
+      if (hoarding) {
+        hintEl.textContent = `抱え込み注意：このまま終えると次のドローで${state.player.trust <= 1 ? '即敗北' : '信頼 −1'}`;
+      } else if (state.player.hp <= 3 && !state.player.usedUmaregu) {
         hintEl.textContent = '《生具別尊》降臨条件を満たしています';
       } else if (state.player.hp <= 5) {
         hintEl.textContent = '《違憲立法審査権》が発動可能です';
