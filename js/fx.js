@@ -186,7 +186,7 @@ const Fx = (() => {
 
   function miniCard(id) {
     const el = make('fx-mini');
-    if (typeof getCardArtSvg === 'function') el.innerHTML = getCardArtSvg(id);
+    if (typeof getCardArt === 'function') el.innerHTML = getCardArt(id);
     return el;
   }
 

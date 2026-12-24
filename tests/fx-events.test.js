@@ -64,6 +64,21 @@ describe('通知', () => {
     assert.deepEqual(only(events, 'trust'), [{ type: 'trust', side: 'player', to: 2, cause: 'kokyo' }]);
   });
 
+  test('信頼での決着は、一度だけ減らして通知し、エピローグも出す', () => {
+    for (const [prepare, cause, text] of [
+      [(game) => { game.state.cpu.deck.length = 0; }, 'depletion', /在庫が尽きた/],
+      [(game) => { for (let i = 0; i < 8; i++) game.state.cpu.hand.push(game.createCardInstance('hyogen')); }, 'hoard', /公約の重さ/],
+    ]) {
+      const { game, events } = recorded();
+      game.state.cpu.trust = 1;
+      prepare(game);
+      game.drawCard('cpu', true);
+      assert.equal(game.state.cpu.trust, 0);
+      assert.deepEqual(events, [{ type: 'trust', side: 'cpu', to: 0, cause }, { type: 'gameover', winner: 'player' }]);
+      assert.match(game.element('gameOverEpilogue').textContent, text);
+    }
+  });
+
   test('決着では trust・damage が gameover より先に出る', () => {
     let { game, events } = recorded();
     game.state.player.trust = 1;

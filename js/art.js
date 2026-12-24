@@ -130,6 +130,35 @@ function getCardArtSvg(cardId) {
   return arts[cardId] || arts.default;
 }
 
+/**
+ * 正式アート（ラスター画像、Issue #5）の対応表と取得関数
+ * 画像があるカードは assets/cards/ の WebP を返し、無いカードは従来の SVG にフォールバックする
+ */
+const CARD_ART_IMAGES = {
+  disclosure: 'assets/cards/disclosure.webp',
+  hyogen: 'assets/cards/hyogen.webp',
+  shiso: 'assets/cards/shiso.webp',
+  kinro: 'assets/cards/kinro.webp',
+  seizon: 'assets/cards/seizon.webp',
+  byodo: 'assets/cards/byodo.webp',
+  gakumon: 'assets/cards/gakumon.webp',
+  senkyo: 'assets/cards/senkyo.webp',
+  danketsu: 'assets/cards/danketsu.webp',
+  kokyo: 'assets/cards/kokyo.webp',
+  iken: 'assets/cards/iken.webp',
+  keiyaku: 'assets/cards/keiyaku.webp',
+  teiko: 'assets/cards/teiko.webp',
+  mokuhi: 'assets/cards/mokuhi.webp',
+  umaregu: 'assets/cards/umaregu.webp',
+  leviathan: 'assets/cards/leviathan.webp'
+};
+
+function getCardArt(cardId) {
+  const src = CARD_ART_IMAGES[cardId];
+  if (src) return `<img src="${src}" alt="" class="card-art-img">`;
+  return getCardArtSvg(cardId);
+}
+
 function getCardFaction(cardId) {
   if (['keiyaku', 'teiko', 'leviathan'].includes(cardId)) return 'west';
   return 'jp';
@@ -156,7 +185,7 @@ function openCardZoom(card) {
       </div>
       <div class="font-serif-jp font-black text-lg mb-2 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
       <div class="art-frame ${card.type === 'UR' ? 'ur-frame' : ''} h-36 mb-3">
-        ${getCardArtSvg(card.id)}
+        ${getCardArt(card.id)}
       </div>
       <p class="text-sm leading-relaxed ${card.type === 'UR' ? 'text-[#f2e7ca]' : 'text-[#2f281f]'}">${card.text}</p>
       <p class="text-xs italic mt-3 pt-2 border-t ${card.type === 'UR' ? 'border-[#c9a24b]/40 text-[#d7be7a]' : 'border-[#b5985b]/40 text-[#665b48]'} leading-snug">

@@ -42,7 +42,7 @@ function renderField(containerId, cards) {
           ${extra}
         </div>
         <div class="art-frame h-[64px] my-1">
-          ${getCardArtSvg(c.id)}
+          ${getCardArt(c.id)}
         </div>
         <div class="font-serif-jp font-bold text-[10.5px] leading-tight text-[#1e1b18] line-clamp-2 text-center">《${c.name}》</div>
       `;
@@ -78,7 +78,7 @@ function renderHand() {
         </div>
         <div class="font-serif-jp font-black text-[12.5px] leading-snug mb-1.5 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
         <div class="art-frame ${card.type === 'UR' ? 'ur-frame' : ''} h-[78px] mb-1.5">
-          ${getCardArtSvg(card.id)}
+          ${getCardArt(card.id)}
         </div>
         <p class="text-[10.5px] leading-snug ${card.type === 'UR' ? 'text-[#f2e7ca]' : 'text-[#3a3329]'}">${card.text}</p>
       </div>
@@ -95,7 +95,65 @@ function renderHand() {
   });
 }
 
+// 対戦中の相手の表示。文や絵は変わった時だけ書き換える（セリフを再描画のたびに読み上げさせない）
+function renderOpponent() {
+  const character = getCpuCharacter(state.cpuCharacterId);
+  const portrait = document.getElementById('cpuPortrait');
+  if (portrait.getAttribute('src') !== character.portrait) portrait.setAttribute('src', character.portrait);
+  portrait.alt = character.alt;
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el.textContent !== text) el.textContent = text;
+  };
+  setText('cpuName', character.name);
+  setText('cpuTitle', character.title);
+  setText('cpuCreed', `信条：${character.creed}`);
+  const line = character.lines[state.cpuLine];
+  if (line) setText('cpuLine', `「${line}」`);
+}
+
+function chooseOpponent(id) {
+  selectedCpuId = id;
+  startGame();
+  document.getElementById('opponentModal').close();
+}
+
+function renderOpponentList() {
+  const list = document.getElementById('opponentList');
+  if (list.children.length) return;
+  const addChoice = (html, onClick) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'opponent-card';
+    button.innerHTML = html;
+    button.addEventListener('click', onClick);
+    list.appendChild(button);
+  };
+  Object.values(CPU_CHARACTERS).forEach(c => addChoice(`
+    <img src="${c.portrait}" alt="${c.alt}" />
+    <strong class="font-serif-jp">${c.name}</strong>
+    <span class="opponent-title">${c.title}</span>
+    <span class="opponent-creed">「${c.creed}」</span>
+    <span class="opponent-style">${c.style}</span>
+  `, () => chooseOpponent(c.id)));
+  addChoice(`
+    <span class="opponent-random" aria-hidden="true">？</span>
+    <strong class="font-serif-jp">おまかせ</strong>
+    <span class="opponent-style">5人の中から抽選します。</span>
+  `, () => chooseOpponent(pickRandomCpuId()));
+}
+
+function openOpponentDialog(first = false) {
+  document.getElementById('opponentFirstNote').hidden = !first;
+  renderOpponentList();
+  const dialog = document.getElementById('opponentModal');
+  dialog.showModal();
+  document.getElementById('opponentList').scrollTop = 0;
+}
+
 function render() {
+  renderOpponent();
+
   // ターン表示
   const turnBadge = document.getElementById('turnBadge');
   turnBadge.textContent = `TURN ${state.turn} / ${state.active === 'player' ? 'あなた' : 'CPU'}`;
@@ -160,4 +218,17 @@ document.getElementById('zoomModal').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('zoomModal').classList.add('hidden')});
-window.addEventListener('load', startGame);
+document.getElementById('opponentBtnTop').addEventListener('click', () => openOpponentDialog());
+document.getElementById('opponentBtnResult').addEventListener('click', () => openOpponentDialog());
+
+// 起動処理が用意できていれば任せ、なければ従来どおり自分で始める
+if (!window.gameBoot) window.addEventListener('load', startGame);
+
+// 最初の相手選び。起動画面が出ている間は重ねず、閉じてから開く。
+// 先に標準との対戦が始まっているので、閉じるだけでも遊べる。
+window.addEventListener('load', () => {
+  if (!state) return;
+  const loading = document.getElementById('loadingScreen');
+  if (loading.open) loading.addEventListener('close', () => openOpponentDialog(true), { once: true });
+  else openOpponentDialog(true);
+});

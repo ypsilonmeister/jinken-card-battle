@@ -153,3 +153,134 @@ for (const me of ['player', 'cpu']) {
     });
   });
 }
+
+// 結末のエピローグ（Issue #1）。期待値は実装の表を参照せず、ここに直接書く。
+const EPILOGUE = {
+  player: {
+    kokyo: '守るための言葉を、守る側が使い果たした。',
+    disclosure: '開示された文書の山の前で、統制は言葉を失った。',
+    hoard: '抱えた公約の重さで、相手は立っていられなくなった。',
+    deckout: '約束の在庫が尽きた。相手には、もう言うべきことが残っていなかった。',
+    dignity: '力は尽きた。だが、尽きたのは相手の力のほうだった。',
+  },
+  cpu: {
+    kokyo: '最も便利な魔法の言葉を、あなたが最後まで使った。',
+    disclosure: '開示されたのは、あなたが構えていた理由のほうだった。',
+    hoard: '抱えたままでは、次の一歩は出なかった。',
+    deckout: '出せる公約は、もう一枚もなかった。信じる理由も、一緒に尽きていた。',
+    dignity: '尊厳は奪われた。ただし、奪われたという記録だけは残った。',
+  },
+};
+
+// loser を、実際のカード使用・ドロー・ダメージで敗北させる。
+const ENDINGS = {
+  kokyo(game, loser) {
+    game.state[loser].trust = 1;
+    play(game, loser, 'kokyo');
+  },
+  disclosure(game, loser) {
+    game.state[loser].trust = 1;
+    game.state[loser].shield = true;
+    play(game, opponentOf(loser), 'disclosure');
+  },
+  hoard(game, loser) {
+    game.state[loser].trust = 1;
+    fillHand(game, loser, 8);
+    game.drawCard(loser);
+  },
+  deckout(game, loser) {
+    game.state[loser].trust = 1;
+    game.state[loser].deck.length = 0;
+    game.drawCard(loser);
+  },
+  dignity(game, loser) {
+    game.state[loser].hp = 1;
+    game.dealDamage(loser, 1);
+  },
+};
+
+function assertEpilogue(game, text) {
+  const el = game.element('gameOverEpilogue');
+  assert.equal(game.state.gameOver, true);
+  assert.equal(el.textContent, text);
+  assert.equal(el.classList.contains('hidden'), text === '');
+}
+
+// 原因タグを付けずに信頼を0にして決着させる。
+function endWithoutCause(game, loser) {
+  game.state[loser].trust = 0;
+  assert.equal(game.checkGameOver(), true);
+}
+
+describe('エピローグ', () => {
+  for (const winner of ['player', 'cpu']) {
+    const loser = opponentOf(winner);
+
+    for (const [ending, finish] of Object.entries(ENDINGS)) {
+      test(`勝者 ${winner}・終わり方 ${ending}`, () => {
+        const game = newMatch();
+        // スタブは index.html を読まないので、初期状態の hidden をここで付ける。
+        game.element('gameOverEpilogue').classList.add('hidden');
+        finish(game, loser);
+        assertEpilogue(game, EPILOGUE[winner][ending]);
+      });
+    }
+
+    test(`勝者 ${winner}: 原因タグがなければエピローグなし`, () => {
+      const game = newMatch();
+      endWithoutCause(game, loser);
+      assertEpilogue(game, '');
+    });
+
+    test(`勝者 ${winner}: 続行した時の原因タグは残らない`, () => {
+      const game = newMatch();
+      play(game, loser, 'kokyo');
+      assert.equal(game.state.gameOver, false);
+      endWithoutCause(game, loser);
+      assertEpilogue(game, '');
+    });
+
+    test(`勝者 ${winner}: 最後に信頼が減った原因の文になる`, () => {
+      const game = newMatch();
+      play(game, loser, 'kokyo');
+      game.state[loser].trust = 1;
+      game.state[loser].deck.length = 0;
+      game.drawCard(loser);
+      assertEpilogue(game, EPILOGUE[winner].deckout);
+    });
+
+    test(`勝者 ${winner}: 決着後の《学問の自由》2枚目でエピローグは変わらない`, () => {
+      const game = newMatch();
+      const side = game.state[loser];
+      side.trust = 1;
+      fillHand(game, loser, 8);
+      side.deck.length = 1;
+      play(game, loser, 'gakumon'); // 使用後の手札は8枚、山札は1枚
+      assert.equal(side.deck.length, 0);
+      assert.equal(side.trust, -1); // 2枚目で公約枯渇まで進んでいる
+      assertEpilogue(game, EPILOGUE[winner].hoard);
+    });
+  }
+
+  test('再戦で原因タグと表示が切り替わる', () => {
+    const game = newMatch();
+    endWithoutCause(game, 'cpu');
+    assertEpilogue(game, '');
+
+    game.startGame();
+    ENDINGS.dignity(game, 'cpu');
+    assertEpilogue(game, EPILOGUE.player.dignity);
+
+    game.startGame();
+    endWithoutCause(game, 'cpu');
+    assertEpilogue(game, '');
+  });
+
+  test('startGame() で原因タグが null に戻る', () => {
+    const game = newMatch();
+    ENDINGS.kokyo(game, 'player');
+    assert.equal(game.state.trustLossCause, 'kokyo');
+    game.startGame();
+    assert.equal(game.state.trustLossCause, null);
+  });
+});
