@@ -93,7 +93,65 @@ function renderHand() {
   });
 }
 
+// 対戦中の相手の表示。文や絵は変わった時だけ書き換える（セリフを再描画のたびに読み上げさせない）
+function renderOpponent() {
+  const character = getCpuCharacter(state.cpuCharacterId);
+  const portrait = document.getElementById('cpuPortrait');
+  if (portrait.getAttribute('src') !== character.portrait) portrait.setAttribute('src', character.portrait);
+  portrait.alt = character.alt;
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el.textContent !== text) el.textContent = text;
+  };
+  setText('cpuName', character.name);
+  setText('cpuTitle', character.title);
+  setText('cpuCreed', `信条：${character.creed}`);
+  const line = character.lines[state.cpuLine];
+  if (line) setText('cpuLine', `「${line}」`);
+}
+
+function chooseOpponent(id) {
+  selectedCpuId = id;
+  startGame();
+  document.getElementById('opponentModal').close();
+}
+
+function renderOpponentList() {
+  const list = document.getElementById('opponentList');
+  if (list.children.length) return;
+  const addChoice = (html, onClick) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'opponent-card';
+    button.innerHTML = html;
+    button.addEventListener('click', onClick);
+    list.appendChild(button);
+  };
+  Object.values(CPU_CHARACTERS).forEach(c => addChoice(`
+    <img src="${c.portrait}" alt="${c.alt}" />
+    <strong class="font-serif-jp">${c.name}</strong>
+    <span class="opponent-title">${c.title}</span>
+    <span class="opponent-creed">「${c.creed}」</span>
+    <span class="opponent-style">${c.style}</span>
+  `, () => chooseOpponent(c.id)));
+  addChoice(`
+    <span class="opponent-random" aria-hidden="true">？</span>
+    <strong class="font-serif-jp">おまかせ</strong>
+    <span class="opponent-style">5人の中から抽選します。</span>
+  `, () => chooseOpponent(pickRandomCpuId()));
+}
+
+function openOpponentDialog(first = false) {
+  document.getElementById('opponentFirstNote').hidden = !first;
+  renderOpponentList();
+  const dialog = document.getElementById('opponentModal');
+  dialog.showModal();
+  document.getElementById('opponentList').scrollTop = 0;
+}
+
 function render() {
+  renderOpponent();
+
   // ターン表示
   const turnBadge = document.getElementById('turnBadge');
   turnBadge.textContent = `TURN ${state.turn} / ${state.active === 'player' ? 'あなた' : 'CPU'}`;
@@ -158,5 +216,17 @@ document.getElementById('zoomModal').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('zoomModal').classList.add('hidden')});
+document.getElementById('opponentBtnTop').addEventListener('click', () => openOpponentDialog());
+document.getElementById('opponentBtnResult').addEventListener('click', () => openOpponentDialog());
+
 // 起動処理が用意できていれば任せ、なければ従来どおり自分で始める
 if (!window.gameBoot) window.addEventListener('load', startGame);
+
+// 最初の相手選び。起動画面が出ている間は重ねず、閉じてから開く。
+// 先に標準との対戦が始まっているので、閉じるだけでも遊べる。
+window.addEventListener('load', () => {
+  if (!state) return;
+  const loading = document.getElementById('loadingScreen');
+  if (loading.open) loading.addEventListener('close', () => openOpponentDialog(true), { once: true });
+  else openOpponentDialog(true);
+});

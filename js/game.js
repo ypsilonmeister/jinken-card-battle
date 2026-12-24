@@ -6,6 +6,8 @@
  */
 let state = null;
 let uidCounter = 1;
+// 次に始める対戦の相手（js/characters.js の id）。やり直し・再戦でも保つ。
+let selectedCpuId = 'standard';
 
 function createCardInstance(cardId) {
   const base = CARD_DB[cardId];
@@ -47,6 +49,9 @@ function startGame() {
     trustLossCause: null, // 直近に信頼が減った原因（エピローグの選択に使う）
     player: initSide(),
     cpu: initSide(),
+    cpuCharacterId: selectedCpuId,
+    cpuLine: 'start', // 相手に言わせるセリフの場面名
+    cpuPinchSaid: false,
     logs: ['双方とも尊厳10、信頼カウンター3、手札5枚でスタート。']
   };
 
@@ -121,6 +126,11 @@ function dealDamage(targetKey, amount, sourceLabel = '') {
   }
 
   checkGameOver();
+
+  if (targetKey === 'cpu' && finalDmg > 0 && !state.gameOver && target.hp <= 3 && !state.cpuPinchSaid) {
+    state.cpuLine = 'pinch';
+    state.cpuPinchSaid = true;
+  }
 }
 
 // 勝者と終わり方で引くエピローグ。該当がなければ表示しない。
@@ -192,6 +202,7 @@ function showGameOver(winner, reason, epilogue = '') {
   epilogueEl.textContent = epilogue;
   epilogueEl.classList.toggle('hidden', !epilogue);
   modal.classList.remove('hidden');
+  state.cpuLine = winner === 'cpu' ? 'win' : 'lose';
   render();
 }
 

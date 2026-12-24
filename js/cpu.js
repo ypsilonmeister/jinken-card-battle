@@ -1,9 +1,10 @@
 // 人権カードバトル — CPU の思考（ターンの実行とカード評価）
 // Issue #3 で index.html から分割（元の記述順どおり）
 
-// ドローする場合に山札へ残しておきたい枚数と、《公共の福祉》で守りに入る尊厳
-const CPU_DECK_RESERVE = 8;
-const CPU_GUARD_HP = 3;
+// 対戦相手ごとの判断の偏り（js/characters.js）。手順は全員同じで、数値だけが違う。
+function cpuPolicy() {
+  return getCpuCharacter(state.cpuCharacterId).policy;
+}
 
 /**
  * CPUの思考ルーチン（簡易AI）
@@ -22,6 +23,8 @@ function runCpuTurn() {
       finishCpuTurn();
       return;
     }
+    // playCard より前に決める。この一手で決着した場合は、勝敗のセリフが上書きする
+    updateCpuLine(card);
     playCard('cpu', card.uid);
 
     if (!state.gameOver) {
@@ -30,6 +33,15 @@ function runCpuTurn() {
   };
 
   step();
+}
+
+function updateCpuLine(card) {
+  if (card.id === 'kokyo') {
+    state.cpuLine = 'guard';
+  } else if (getCpuCharacter(state.cpuCharacterId).signatureCards.includes(card.id)
+      && !(card.isAttack && state.player.shield)) {
+    state.cpuLine = 'signature';
+  }
 }
 
 function finishCpuTurn() {
@@ -55,11 +67,12 @@ function chooseCpuCard() {
 }
 
 function shouldCpuHold(card) {
+  const policy = cpuPolicy();
   if (card.id === 'kokyo') {
-    return state.cpu.trust < 3 || state.cpu.hp > CPU_GUARD_HP
-      || state.cpu.shield || hasPlayerContract();
+    return state.cpu.trust < policy.guardMinTrust || state.cpu.hp > policy.guardHp
+      || state.cpu.shield || (!policy.guardIntoContract && hasPlayerContract());
   }
-  if (state.player.shield && ['teiko', 'iken', 'leviathan'].includes(card.id)) return true;
+  if (policy.holdIntoShield && state.player.shield && ['teiko', 'iken', 'leviathan'].includes(card.id)) return true;
   return !isCpuDrawSafe(card);
 }
 
@@ -71,7 +84,7 @@ function isCpuDrawSafe(card) {
   else if (card.id === 'disclosure' && !state.player.shield) draws = 1;
   if (draws === 0) return true;
   return state.cpu.hand.length - 1 + draws <= 8
-    && state.cpu.deck.length - draws >= CPU_DECK_RESERVE;
+    && state.cpu.deck.length - draws >= cpuPolicy().deckReserve;
 }
 
 function hasPlayerContract() {
@@ -92,6 +105,7 @@ function findCpuOverflowEscape(playable) {
   }
 
   // 9枚以上では1枚減らしても抱え込むので、信頼を払う意味がない
+  if (cpuPolicy().guardHp === 0) return null;
   if (cpu.hand.length !== 8 || cpu.trust < 2 || hasPlayerContract()) return null;
   return playable.find(c => c.id === 'kokyo') || null;
 }
@@ -169,8 +183,12 @@ function findCpuLethal() {
 }
 
 function scoreCpuCard(card) {
-  if(card.id==='disclosure') return state.player.shield?200:55;
+  // 防御中の相手への評価は全員共通。それ以外は対戦相手の上書きが先
+  if(card.id==='disclosure' && state.player.shield) return 200;
   if(state.player.shield && card.isAttack) return 40-card.cost;
+  const { scores } = cpuPolicy();
+  if (Object.hasOwn(scores, card.id)) return scores[card.id];
+  if (card.id === 'disclosure') return 55;
   if (card.id === 'umaregu') return 100;
   if (card.id === 'iken') return 95;
   if (card.id === 'teiko') return 90;

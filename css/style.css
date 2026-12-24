@@ -39,3 +39,27 @@
   33%{transform:translateY(-.5rem);z-index:3}
   66%{transform:translateX(1.4rem) rotate(10deg);z-index:2}
 }
+/* 対戦相手の表示（Issue #8）。絵は 240×320 で、顔は x=70〜170, y=30〜130 にある */
+.opponent-face{position:relative;overflow:hidden;width:52px;height:52px;flex:none;border-radius:50%;border:1px solid #c9a24b;background:#2a2124}
+.opponent-face img{position:absolute;width:240%;max-width:none;height:auto;left:-70%;top:-30%}
+.opponent-voice{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;font-size:11px;color:#c9c0ad}
+.opponent-voice p{margin:0}
+.opponent-line{color:#f6e3a8;font-weight:bold;font-size:13px}
+#opponentModal{width:min(960px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);margin:auto;padding:0;border:2px solid #c9a24b;border-radius:16px;background:#1b2028;color:#f6f1e3}
+#opponentModal[open]{display:flex;flex-direction:column}
+#opponentModal::backdrop{background:rgba(0,0,0,.78)}
+.opponent-head{padding:12px 14px 8px;text-align:center;font-size:12px}
+.opponent-head h2{margin:0;font-size:18px;color:#ebd07f}
+.opponent-head p{margin:4px 0 0}
+.opponent-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 12px 12px;overflow-y:auto;min-height:0}
+@media (min-width:640px){.opponent-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.opponent-card{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;border-radius:12px;border:1px solid rgba(201,162,75,.45);background:#11151b;color:inherit;text-align:center;cursor:pointer}
+.opponent-card:hover{border-color:#ebd07f}
+.opponent-card:focus-visible,.opponent-foot button:focus-visible{outline:3px solid gold}
+.opponent-card img,.opponent-random{width:100%;max-width:210px;aspect-ratio:3/4;object-fit:contain}
+.opponent-random{display:flex;align-items:center;justify-content:center;font-size:56px;color:#c9a24b}
+.opponent-title{font-size:11px;color:#c9a24b}
+.opponent-card .opponent-creed{font-size:11px;color:#f6e3a8}
+.opponent-style{font-size:11px;color:#c9c0ad}
+.opponent-foot{margin:0;padding:8px 12px 12px;border-top:1px solid rgba(201,162,75,.3)}
+.opponent-foot button{width:100%;min-height:44px;border-radius:9px;font-weight:bold;background:#e9c879;color:#261e14;cursor:pointer}

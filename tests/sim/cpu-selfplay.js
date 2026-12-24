@@ -1,6 +1,6 @@
 'use strict';
 // 自動対戦。プレイヤー側を固定の方策で動かし、CPUの勝敗と決着原因を数える。
-// 使い方: node tests/sim/cpu-selfplay.js [--cpu <file>] [--seeds 1-1000]
+// 使い方: node tests/sim/cpu-selfplay.js [--cpu <file>] [--seeds 1-1000] [--character <id|all>]
 const path = require('node:path');
 const { loadCpu } = require('../helpers/load-cpu');
 
@@ -43,15 +43,18 @@ function seededRandom(seed) {
   };
 }
 
-function playMatch(cpuFile, policy, seed) {
+function playMatch(cpuFile, policy, seed, character) {
   const game = loadCpu(cpuFile);
   const { context, timers } = game;
   context.random = seededRandom(seed);
   game.run('Math.random = random;');
   game.run(PLAYER);
+  game.run(`selectedCpuId = ${JSON.stringify(character)};`);
 
   // CPUの信頼を最後に減らした原因を追う
   const result = { cause: null, hoards: 0, kokyo: 0, teikoIntoShield: 0, stuck: false };
+  // 打ち方の傾向。rightFirst は、最初の攻撃より先に権利を出したか
+  Object.assign(result, { draws: 0, earlyAttacks: 0, rightFirst: null });
   const { drawCard, playCard } = context;
   context.drawCard = (side, silent) => {
     if (side === 'cpu') {
@@ -65,6 +68,11 @@ function playMatch(cpuFile, policy, seed) {
     const card = game.state[side].hand.find((c) => c.uid === uid);
     if (side === 'cpu' && card.id === 'kokyo') { result.cause = 'kokyo'; result.kokyo++; }
     if (side === 'cpu' && card.id === 'teiko' && game.state.player.shield) result.teikoIntoShield++;
+    if (side === 'cpu') {
+      if (['senkyo', 'mokuhi', 'gakumon'].includes(card.id)) result.draws++;
+      if (card.isAttack && game.state.turn <= 4) result.earlyAttacks++;
+      if (card.isAttack || card.type === '権利') result.rightFirst ??= !card.isAttack;
+    }
     if (side === 'player' && card.id === 'disclosure' && game.state.cpu.shield) result.cause = 'disclosure';
     playCard(side, uid);
   };
@@ -91,14 +99,18 @@ function playMatch(cpuFile, policy, seed) {
   return result;
 }
 
-function summarize(cpuFile, policy, from, to) {
+function summarize(cpuFile, policy, from, to, character) {
   const total = {
     games: 0, cpuWins: 0, selfLoss: 0, depletion: 0, hoard: 0, kokyo: 0,
     hoards: 0, kokyoUses: 0, teikoIntoShield: 0, byTrust: 0, byHp: 0,
     undecided: 0, stuck: 0, avgTurns: 0,
+    kokyoPerGame: 0, drawsPerGame: 0, earlyAttacksPerGame: 0, rightFirstRate: 0,
   };
   for (let seed = from; seed <= to; seed++) {
-    const r = playMatch(cpuFile, policy, seed);
+    const r = playMatch(cpuFile, policy, seed, character);
+    total.drawsPerGame += r.draws;
+    total.earlyAttacksPerGame += r.earlyAttacks;
+    total.rightFirstRate += r.rightFirst === true;
     total.games++;
     total.cpuWins += r.cpuWin;
     if (r.selfLoss) { total.selfLoss++; total[r.selfLoss]++; }
@@ -111,6 +123,11 @@ function summarize(cpuFile, policy, from, to) {
     total.avgTurns += r.turns;
   }
   total.avgTurns = Number((total.avgTurns / total.games).toFixed(1));
+  total.kokyoPerGame = total.kokyoUses / total.games;
+  for (const key of ['kokyoPerGame', 'drawsPerGame', 'earlyAttacksPerGame', 'rightFirstRate']) {
+    if (key !== 'kokyoPerGame') total[key] /= total.games;
+    total[key] = Number(total[key].toFixed(2));
+  }
   return total;
 }
 
@@ -122,6 +139,11 @@ const option = (name, fallback) => {
 const cpuFile = option('--cpu', path.join(__dirname, '..', '..', 'js', 'cpu.js'));
 const [from, to] = option('--seeds', '1-1000').split('-').map(Number);
 
-for (const policy of ['greedy', 'careful', 'passive']) {
-  console.log(policy, JSON.stringify(summarize(cpuFile, policy, from, to)));
+const selected = option('--character', 'standard');
+const known = Object.keys(loadCpu().run('CPU_CHARACTERS'));
+if (selected !== 'all' && !known.includes(selected)) throw new Error(`unknown character: ${selected}`);
+for (const character of selected === 'all' ? known : [selected]) {
+  for (const policy of ['greedy', 'careful', 'passive']) {
+    console.log(character, policy, JSON.stringify(summarize(cpuFile, policy, from, to, character)));
+  }
 }
