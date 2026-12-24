@@ -7,12 +7,27 @@ const vm = require('node:vm');
 // GAME_JS_DIR は、壊した複製に対してテストが赤になることを確かめる時に使う。
 const JS_DIR = process.env.GAME_JS_DIR || path.join(__dirname, '..', '..', 'js');
 
+// 表示・非表示を調べられるように、クラス名を保持する。
+function stubClassList() {
+  const names = new Set();
+  return {
+    add(...added) { for (const n of added) names.add(n); },
+    remove(...removed) { for (const n of removed) names.delete(n); },
+    toggle(name, force = !names.has(name)) {
+      if (force) names.add(name);
+      else names.delete(name);
+      return Boolean(force);
+    },
+    contains: (name) => names.has(name),
+  };
+}
+
 function stubElement() {
   return {
     textContent: '',
     className: '',
     offsetWidth: 0,
-    classList: { add() {}, remove() {}, toggle() {} },
+    classList: stubClassList(),
   };
 }
 
