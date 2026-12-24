@@ -1,3 +1,41 @@
 /* 人権カードバトル — カスタムスタイル（Issue #3 で index.html から分離） */
 #zoomModal{overflow:auto;align-items:safe center}#decision{background:#17202a;border:1px solid #b69a61;border-radius:14px;padding:13px;margin-top:8px;color:#ffeab4;font-size:14px}#decision button{padding:9px;border-radius:7px;width:100%;margin-top:9px;font-weight:bold;background:#e9c879;color:#261e14}#decision button.danger{background:#a82e32;color:white}
 .hr-card.unplayable{cursor:zoom-in} .hr-card:focus-visible{outline:3px solid gold}
+
+/* 起動時のローディング画面（Issue #10） */
+.loading-screen:not([open]){display:none}
+/* tailwind.css の :root は現状ブラウザに読まれないため、使う色はここでも定義する */
+.loading-screen{--bg-table:#161a20;--parchment:#f6f1e3;--gold:#c9a24b;--gold-bright:#ebd07f;--crimson:#9e2a2b}
+.loading-screen[open]{display:flex;position:fixed;inset:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border:0;overflow:auto;color:var(--parchment);background-color:var(--bg-table);cursor:pointer}
+.loading-screen::backdrop{background:var(--bg-table)}
+.loading-inner{display:flex;flex-direction:column;align-items:center;gap:.7rem;width:min(100% - 2rem, 28rem);margin:auto;padding:1rem 0;text-align:center}
+.loading-screen p{margin:0}
+.loading-title{color:var(--gold-bright);font-size:clamp(1.6rem, 8vw, 2.4rem);font-weight:900}
+.loading-copy{text-wrap:balance;font-size:clamp(.8rem, 3.6vw, 1rem)}
+.loading-cards{position:relative;width:8rem;height:6rem}
+.loading-cards span{position:absolute;top:.5rem;left:2.25rem;width:3.5rem;height:5rem;border:2px solid var(--gold);border-radius:.4rem;background:repeating-linear-gradient(45deg, var(--crimson) 0 6px, #7f2122 6px 12px);box-shadow:0 4px 10px rgba(0,0,0,.45)}
+.loading-cards span:nth-child(1){transform:translateX(-1.4rem) rotate(-10deg)}
+.loading-cards span:nth-child(3){transform:translateX(1.4rem) rotate(10deg)}
+.loading-screen label,#loadingStatus{font-size:.8rem}
+#loadingProgress{appearance:none;width:100%;height:.7rem;border:0;border-radius:1rem;overflow:hidden;background:#2a2f38;accent-color:var(--gold)}
+#loadingProgress::-webkit-progress-bar{background:#2a2f38}
+#loadingProgress::-webkit-progress-value{background:var(--gold)}
+#loadingProgress::-moz-progress-bar{background:var(--gold)}
+.loading-screen button{padding:.6rem 1.4rem;border-radius:.5rem;font-weight:700;cursor:pointer}
+.loading-screen button:focus-visible{outline:3px solid var(--parchment);outline-offset:3px}
+.loading-screen [hidden]{display:none}
+@media (prefers-reduced-motion: no-preference){
+  .loading-screen{transition:opacity .2s ease}
+  .loading-screen.is-leaving{opacity:0}
+  .loading-cards span{animation:loading-shuffle 1.2s ease-in-out infinite}
+  .loading-cards span:nth-child(2){animation-delay:-.4s}
+  .loading-cards span:nth-child(3){animation-delay:-.8s}
+}
+@media (prefers-reduced-motion: reduce){
+  .loading-screen button{transition:none}
+}
+@keyframes loading-shuffle{
+  0%,100%{transform:translateX(-1.4rem) rotate(-10deg);z-index:1}
+  33%{transform:translateY(-.5rem);z-index:3}
+  66%{transform:translateX(1.4rem) rotate(10deg);z-index:2}
+}
