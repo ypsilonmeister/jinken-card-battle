@@ -198,8 +198,8 @@ function openCardZoom(card) {
   if(p.hand.includes(card)&&state.active==='player'&&!state.busy&&!state.gameOver){
     const ok=canPlayCard('player',card), id=card.id;
     let msg='世論 '+p.mana+' → '+(p.mana-card.cost);
-    if(!ok)msg=card.cost>p.mana?'世論があと'+(card.cost-p.mana)+'必要':id==='kokyo'?'すでに防御中':id==='iken'?'尊厳5以下で発動':p.usedUmaregu?'降臨済み':'尊厳3以下で降臨';
-    else if(id==='kokyo')msg+=' ／ 信頼 '+p.trust+' → '+(p.trust-1)+(p.trust===1?'。即敗北します。':(o.field.some(c=>c.id==='keiyaku')?'。相手に《抵抗権》を渡します。':'')+(p.trust===2?'《情報公開請求》で敗北の危険あり。':''));
+    if(!ok)msg=card.cost>p.mana?'世論があと'+(card.cost-p.mana)+'必要':id==='kokyo'?'すでに防御中':id==='iken'?'尊厳5以下で発動':p.usedUmaregu?'降臨済み':'尊厳2以下で降臨';
+    else if(id==='kokyo')msg+=' ／ 信頼 '+p.trust+' → '+(p.trust-1)+(p.trust===1?'。即敗北します。':'（無効化できれば信頼+1）'+(o.field.some(c=>c.id==='keiyaku')?'。相手に《抵抗権》を渡します。':'')+(p.trust===2?'《情報公開請求》で敗北の危険あり。':''));
     else if(id==='disclosure')msg+=o.shield?' ／ 相手の信頼 '+o.trust+' → '+(o.trust-1):' ／ 1枚引く';
     else if(card.isAttack&&o.shield)msg+=' ／ 防御を解除。カードの効果は無効。';
     else if(id==='danketsu')msg+=' ／ 基本打点 '+Math.max(1,p.field.length);

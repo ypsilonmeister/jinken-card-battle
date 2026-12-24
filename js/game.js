@@ -223,7 +223,7 @@ function canPlayCard(sideKey, card) {
   if(card.id==='kokyo' && side.shield) return false;
   if (card.cost > side.mana) return false;
   if (card.id === 'iken' && side.hp > 5) return false;
-  if (card.id === 'umaregu' && (side.hp > 3 || side.usedUmaregu)) return false;
+  if (card.id === 'umaregu' && (side.hp > 2 || side.usedUmaregu)) return false;
   return true;
 }
 
@@ -269,6 +269,10 @@ function playCard(sideKey, cardUid) {
     emitFx('negate', { side: oppKey, id: card.id });
     setBanner(`《公共の福祉》発動！ ${actorName}の《${card.name}》は無効化された！`);
     addLog(`${oppKey === 'player' ? 'あなた' : 'CPU'}の《公共の福祉》が《${card.name}》を無効化！`);
+    if (opp.trust < opp.maxTrust) {
+      opp.trust++;
+      addLog(`${oppKey === 'player' ? 'あなた' : 'CPU'}の防御が成功。信頼 +1。`);
+    }
     render();
     return;
   }

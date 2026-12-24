@@ -125,7 +125,7 @@ function findCpuLethal() {
   function apply(s, card) {
     if (card.cost > s.mana) return null;
     if (card.id === 'iken' && s.hp > 5) return null;
-    if (card.id === 'umaregu' && (s.hp > 3 || cpu.usedUmaregu)) return null;
+    if (card.id === 'umaregu' && (s.hp > 2 || cpu.usedUmaregu)) return null;
     const next = { ...s, mana: s.mana - card.cost };
 
     if (card.id === 'disclosure') {

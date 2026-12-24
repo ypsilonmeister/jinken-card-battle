@@ -66,13 +66,18 @@ test('防御のない相手への情報公開請求はリーサルと判定し�
 });
 
 test('生具別尊は防御を貫通する', () => {
-  const game = board({ hand: ['umaregu'], cpu: { hp: 3 }, player: { hp: 2, shield: true } });
+  const game = board({ hand: ['umaregu'], cpu: { hp: 2 }, player: { hp: 2, shield: true } });
   assert.deepStrictEqual(playOut(game), ['umaregu']);
   assert.strictEqual(game.state.player.hp, 0);
 });
 
+test('尊厳3では生具別尊をリーサル探索に含めない', () => {
+  const game = board({ hand: ['umaregu'], cpu: { hp: 3 }, player: { hp: 2, shield: true } });
+  assert.strictEqual(game.context.findCpuLethal(), null);
+});
+
 test('違憲立法審査権を生具別尊より先に使う', () => {
-  const game = board({ hand: ['umaregu', 'iken'], cpu: { hp: 3, mana: 4 }, player: { hp: 5 } });
+  const game = board({ hand: ['umaregu', 'iken'], cpu: { hp: 2, mana: 4 }, player: { hp: 5 } });
   assert.deepStrictEqual(playOut(game), ['iken', 'umaregu']);
   assert.strictEqual(game.state.player.hp, 0);
 });
