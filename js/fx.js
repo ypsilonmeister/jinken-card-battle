@@ -391,7 +391,12 @@ const Fx = (() => {
     const batch = queue;
     queue = [];
     const over = batch.find((e) => e.type === 'gameover');
-    if (over) gameOverEffect(over.detail, batch);
+    if (over) {
+      gameOverEffect(over.detail, batch);
+      // 帯はモーダルより手前にある。前の操作の残数を、結果枠の前に残さない。
+      removeRow('player');
+      removeRow('cpu');
+    }
     if (document.hidden) return;
 
     playSounds(batch);

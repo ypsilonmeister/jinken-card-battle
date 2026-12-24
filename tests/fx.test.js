@@ -97,6 +97,24 @@ describe('画面外の変化の知らせ', () => {
     assert.match(page.element('gameOverFx').textContent, /CPU 信頼 −1（残り0）$/);
   });
 
+  test('表示中の行は決着で消え、残り0は結果枠だけに出る', async () => {
+    const page = load();
+    scrolledAway(page);
+    page.element('rulesModal').className = ''; // プレイヤー側の行も出す
+    page.Fx.emit('trust', { side: 'cpu', to: 1, cause: 'disclosure' });
+    page.Fx.emit('trust', { side: 'player', to: 2, cause: 'kokyo' });
+    await flush();
+    assert.equal(notices(page).length, 2);
+    page.advance(750);
+    page.Fx.emit('trust', { side: 'cpu', to: 0, cause: 'depletion' });
+    page.Fx.emit('gameover', { winner: 'player' });
+    await flush();
+    assert.deepEqual(notices(page), []);
+    assert.match(page.element('gameOverFx').textContent, /CPU 信頼 −1（残り0）$/);
+    page.advance(1200);
+    assert.deepEqual(notices(page), []);
+  });
+
   test('尊厳の決着は結果枠に尊厳0を出す', async () => {
     const page = load();
     page.Fx.emit('damage', { side: 'player', amount: 3, hp: 0 });
