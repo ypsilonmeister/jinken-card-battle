@@ -32,7 +32,8 @@ function stubElement() {
 }
 
 // 呼ぶたびに新しいコンテキストを作り、テスト間で状態を共有しない。
-function loadGame() {
+// Fx を渡すと、game.js の通知を受け取る演出の代役として差し込む。
+function loadGame({ Fx } = {}) {
   const elements = new Map();
   const context = vm.createContext({
     document: {
@@ -43,6 +44,7 @@ function loadGame() {
     },
     render() {},
     setTimeout() {},
+    ...(Fx && { Fx }),
   });
 
   for (const file of ['cards.js', 'game.js']) {
@@ -61,8 +63,8 @@ function loadGame() {
 }
 
 // 対戦を開始し、手札と場が空・世論10の状態にする。
-function newMatch() {
-  const game = loadGame();
+function newMatch(options) {
+  const game = loadGame(options);
   game.startGame();
   for (const side of [game.state.player, game.state.cpu]) {
     side.hand.length = 0;

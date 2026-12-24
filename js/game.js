@@ -40,7 +40,14 @@ function initSide() {
   };
 }
 
+// 演出への通知。演出がない・失敗した場合も対戦は進む。
+function emitFx(type, detail) {
+  // fx.js が初期化の途中で失敗すると typeof も例外になるので、try の中で調べる。
+  try { if (typeof Fx !== 'undefined') Fx.emit(type, detail); } catch (e) { console.warn(e); }
+}
+
 function startGame() {
+  emitFx('reset');
   state = {
     turn: 1,
     active: 'player', // 'player' or 'cpu'
@@ -93,14 +100,14 @@ function drawCard(sideKey, silent = false) {
   const side = state[sideKey];
   if (side.deck.length === 0) {
     state.trustLossCause = 'deckout';
-    side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を出し尽くした。信頼 −1。');checkGameOver();
+    side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を出し尽くした。信頼 −1。');emitFx('trust',{side:sideKey,to:side.trust,cause:'depletion'});checkGameOver();
     if (!silent) addLog(`${sideKey === 'player' ? 'あなた' : 'CPU'}の山札が尽きた！`);
     return;
   }
   if (side.hand.length >= 8) {
     side.deck.pop();
     state.trustLossCause = 'hoard';
-    side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を抱え込みすぎた。1枚破棄、信頼 −1。');checkGameOver();
+    side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を抱え込みすぎた。1枚破棄、信頼 −1。');emitFx('trust',{side:sideKey,to:side.trust,cause:'hoard'});checkGameOver();
     return;
   }
   side.hand.push(side.deck.pop());
@@ -124,6 +131,7 @@ function dealDamage(targetKey, amount, sourceLabel = '') {
   if (finalDmg > 0) {
     addLog(`${sourceLabel ? sourceLabel + '：' : ''}${label}に ${finalDmg} ダメージ！（尊厳 ${target.hp}）`);
   }
+  emitFx('damage', { side: targetKey, amount: finalDmg, hp: target.hp });
 
   checkGameOver();
 
@@ -203,6 +211,7 @@ function showGameOver(winner, reason, epilogue = '') {
   epilogueEl.classList.toggle('hidden', !epilogue);
   modal.classList.remove('hidden');
   state.cpuLine = winner === 'cpu' ? 'win' : 'lose';
+  emitFx('gameover', { winner });
   render();
 }
 
@@ -225,6 +234,7 @@ function triggerContractBreak(victimKey) {
   const victim = state[victimKey];
   const idx = victim.field.findIndex(c => c.id === 'keiyaku');
   if (idx !== -1) {
+    emitFx('resist', { side: victimKey, contractUid: victim.field[idx].uid });
     victim.field.splice(idx, 1);
     victim.hand.push(createCardInstance('teiko'));
     const name = victimKey === 'player' ? 'あなた' : 'CPU';
@@ -251,10 +261,12 @@ function playCard(sideKey, cardUid) {
   // コスト支払い＆手札から外す
   side.mana -= card.cost;
   side.hand.splice(idx, 1);
+  emitFx('play', { side: sideKey, uid: card.uid, id: card.id, cardType: card.type, isAttack: !!card.isAttack });
 
   // 相手の《公共の福祉》カウンター判定（攻撃系カード）
   if (card.isAttack && opp.shield) {
     opp.shield = false;
+    emitFx('negate', { side: oppKey, id: card.id });
     setBanner(`《公共の福祉》発動！ ${actorName}の《${card.name}》は無効化された！`);
     addLog(`${oppKey === 'player' ? 'あなた' : 'CPU'}の《公共の福祉》が《${card.name}》を無効化！`);
     if (opp.trust < opp.maxTrust) {
@@ -278,6 +290,7 @@ function playCard(sideKey, cardUid) {
         state.trustLossCause = 'disclosure';
         opp.shield=false; opp.trust--;
         addLog(actorName+'が情報公開を請求。相手の防御解除、信頼 −1。');
+        emitFx('trust', { side: oppKey, to: opp.trust, cause: 'disclosure' });
         if(checkGameOver()) return;
       }else{drawCard(sideKey);addLog(actorName+'が公開資料を調査。');}
       break;
@@ -295,6 +308,7 @@ function playCard(sideKey, cardUid) {
       if (opp.field.length > 0) {
         const rIdx = Math.floor(Math.random() * opp.field.length);
         const removed = opp.field.splice(rIdx, 1)[0];
+        emitFx('destroy', { side: oppKey, uids: [removed.uid] });
         addLog(`《法の下の平等》で相手の《${removed.name}》を破壊！`);
       }
       dealDamage(oppKey, 1, `《法の下の平等》`);
@@ -319,12 +333,15 @@ function playCard(sideKey, cardUid) {
       side.trust -= 1;
       side.shield = true;
       addLog(`${actorName}は《公共の福祉》を構えた！（信頼 -1）`);
+      emitFx('guard', { side: sideKey });
+      emitFx('trust', { side: sideKey, to: side.trust, cause: 'kokyo' });
       if (checkGameOver()) return;
       triggerContractBreak(oppKey);
       break;
     case 'iken':
       if (opp.field.length > 0) {
         addLog(`《違憲立法審査権》で相手の《権利》${opp.field.length}枚をすべて破壊！`);
+        emitFx('destroy', { side: oppKey, uids: opp.field.map(c => c.uid) });
         opp.field = [];
       }
       dealDamage(oppKey, 3, `《違憲立法審査権》`);
@@ -337,13 +354,19 @@ function playCard(sideKey, cardUid) {
       drawCard(sideKey);
       addLog(`${actorName}は《黙秘権》で次のダメージを-1し、1枚ドロー。`);
       break;
-    case 'umaregu':
+    case 'umaregu': {
       side.usedUmaregu = true;
+      const healed = 10 - side.hp;
       side.hp = 10;
       addLog(`【UR降臨】${actorName}の《生具別尊》！ 尊厳が10に完全回復！`);
+      if (healed > 0) emitFx('heal', { side: sideKey, amount: healed });
       dealDamage(oppKey, 2, `《生具別尊》`);
       break;
+    }
     case 'leviathan':
+      for (const key of ['player', 'cpu']) {
+        if (state[key].field.length > 0) emitFx('destroy', { side: key, uids: state[key].field.map(c => c.uid) });
+      }
       state.player.field = [];
       state.cpu.field = [];
       addLog(`【UR降臨】《リヴァイアサン》！ 双方の《権利》をすべて破壊！`);
@@ -372,8 +395,10 @@ function startTurn(sideKey) {
   // 《思想及び良心の自由》回復
   const shisoCount = side.field.filter(c => c.id === 'shiso').length;
   if (shisoCount > 0 && side.hp < side.maxHp) {
+    const before = side.hp;
     side.hp = Math.min(side.maxHp, side.hp + shisoCount);
     addLog(`${name}の《思想及び良心の自由》で尊厳が ${shisoCount} 回復。`);
+    emitFx('heal', { side: sideKey, amount: side.hp - before });
   }
 
   drawCard(sideKey);
@@ -404,8 +429,10 @@ function endTurnEffects(sideKey) {
   // 《生存権》自動回復
   const hasSeizon = side.field.some(c => c.id === 'seizon');
   if (hasSeizon && side.hp < 3) {
+    const healed = 3 - side.hp;
     side.hp = 3;
     addLog(`${name}の《生存権》が発動！ 尊厳が3まで回復。`);
+    emitFx('heal', { side: sideKey, amount: healed });
   }
 }
 
