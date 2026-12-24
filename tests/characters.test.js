@@ -40,17 +40,18 @@ test('5体が必要な項目を持ち、名前と絵が重複しない', () => {
   for (const [key, c] of Object.entries(all)) {
     assert.strictEqual(c.id, key);
     for (const field of ['name', 'title', 'creed', 'style', 'alt']) assert.ok(c[field], `${key}.${field}`);
-    assert.ok(fs.statSync(path.join(ROOT, c.portrait)).size <= 30 * 1024, `${key} の絵`);
+    assert.ok(fs.statSync(path.join(ROOT, c.portrait)).size <= 300 * 1024, `${key} の絵`);
   }
   for (const field of ['name', 'portrait']) {
     assert.strictEqual(new Set(Object.values(all).map((c) => c[field])).size, IDS.length);
   }
 });
 
-test('絵はスクリプトや外部参照を含まない', () => {
+test('絵はWebP形式のファイルである', () => {
   for (const id of IDS) {
-    const svg = fs.readFileSync(path.join(ROOT, 'assets', 'characters', `${id}.svg`), 'utf8');
-    assert.doesNotMatch(svg, /<script|<image|href=|url\(|\son\w+=/i);
+    const buf = fs.readFileSync(path.join(ROOT, 'assets', 'characters', `${id}.webp`));
+    assert.strictEqual(buf.toString('ascii', 0, 4), 'RIFF');
+    assert.strictEqual(buf.toString('ascii', 8, 12), 'WEBP');
   }
 });
 
