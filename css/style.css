@@ -1,3 +1,107 @@
 /* 人権カードバトル — カスタムスタイル（Issue #3 で index.html から分離） */
 #zoomModal{overflow:auto;align-items:safe center}#decision{background:#17202a;border:1px solid #b69a61;border-radius:14px;padding:13px;margin-top:8px;color:#ffeab4;font-size:14px}#decision button{padding:9px;border-radius:7px;width:100%;margin-top:9px;font-weight:bold;background:#e9c879;color:#261e14}#decision button.danger{background:#a82e32;color:white}
 .hr-card.unplayable{cursor:zoom-in} .hr-card:focus-visible{outline:3px solid gold}
+
+/* ===== 演出（Issue #7） ===== */
+#fxLayer{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:45}
+#fxLayer>*{position:absolute;box-sizing:border-box}
+#fxNotice{position:fixed;inset:0;pointer-events:none;z-index:55;display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+  padding:max(8px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom))}
+.fx-notice-top,.fx-notice-bottom{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fx-notice-row{max-width:calc(100vw - 24px);padding:8px 16px;border-radius:999px;background:#5c1618;border:2px solid #f0a5a5;color:#fff;font-weight:900;font-size:15px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.6);animation:fxNoticeIn .18s ease-out}
+.fx-notice-update{animation:none}
+
+.fx-tag{transform:translate(-50%,-50%);white-space:nowrap;font-weight:900;font-size:16px;text-shadow:0 1px 3px #000,0 0 6px #000;z-index:2;animation:fxRise .6s ease-out both}
+.fx-trust-layer{z-index:4}
+.fx-tag.fx-trust-text{color:#ffd0d0;font-size:15px;background:#7e1c1d;border-radius:999px;padding:1px 9px;z-index:5}
+.fx-damage{color:#ff8d8a;font-size:22px}
+.fx-heal{color:#8ff0ae;font-size:22px}
+.fx-guard-text{color:#ffe7a6}
+.fx-resist-text{color:#fff;background:#a82e32;border:1px solid #ffd0d0;border-radius:6px;padding:2px 8px}
+.fx-tag.fx-stamp{color:#ffd9d9;border:3px solid #e0484b;border-radius:8px;padding:4px 10px;background:rgba(126,28,29,.88);transform:translate(-50%,-50%) rotate(-9deg);animation:fxStamp .6s ease-out both}
+.fx-tag.fx-fly{animation:fxFly .6s ease-in-out both}
+
+.fx-frame{border:3px solid #e0484b;border-radius:12px;box-shadow:0 0 14px rgba(224,72,75,.7),inset 0 0 14px rgba(224,72,75,.5);animation:fxFade .6s ease-out both}
+.fx-guard-frame{border-color:#ebd07f;box-shadow:0 0 14px rgba(235,208,127,.6)}
+.fx-glow{border-radius:999px;box-shadow:0 0 18px 8px rgba(110,230,150,.75);animation:fxFade .6s ease-out both}
+.fx-ring{border:3px solid #e0484b;border-radius:999px;animation:fxRing .5s ease-out both}
+.fx-shield{border:5px double #ebd07f;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;box-shadow:0 0 16px rgba(235,208,127,.7);animation:fxClose .6s ease-out both}
+.fx-wax{display:flex;align-items:center;justify-content:center;border-radius:999px;font-size:11px;font-weight:700;color:#1f1708;background:radial-gradient(circle at 35% 30%,#e8cb78,#b08935 70%,#7d5f1f)}
+.fx-half-0{clip-path:polygon(0 0,58% 0,42% 45%,56% 62%,44% 100%,0 100%);animation:fxHalfLeft .6s ease-in both}
+.fx-half-1{clip-path:polygon(58% 0,100% 0,100% 100%,44% 100%,56% 62%,42% 45%);animation:fxHalfRight .6s ease-in both}
+.fx-cracked::after{content:"";position:absolute;inset:0;background:#2a0b0b;clip-path:polygon(56% 0,60% 0,45% 45%,59% 62%,47% 100%,43% 100%,53% 62%,39% 45%)}
+.fx-shard{clip-path:polygon(50% 50%,25% 0,75% 0);--fx-angle:0deg;animation:fxShard .6s ease-out both}
+.fx-shard-1{--fx-angle:60deg}.fx-shard-2{--fx-angle:120deg}.fx-shard-3{--fx-angle:180deg}.fx-shard-4{--fx-angle:240deg}.fx-shard-5{--fx-angle:300deg}
+.fx-mini{width:44px;height:60px;border:2px solid #ebd07f;border-radius:6px;overflow:hidden;background:#1b1712;box-shadow:0 6px 14px rgba(0,0,0,.6);animation:fxFly .5s ease-in-out both}
+.fx-mini svg{width:100%;height:100%;display:block}
+.fx-mini.fx-stopped{animation:fxStopped .6s ease-out both}
+.fx-ghost>.field-card{width:100%;height:100%}
+.fx-crumble{animation:fxCrumble .6s ease-in both}
+.fx-tear-left{clip-path:polygon(0 0,55% 0,45% 35%,57% 65%,45% 100%,0 100%);animation:fxHalfLeft .6s ease-in both}
+.fx-tear-right{clip-path:polygon(55% 0,100% 0,100% 100%,45% 100%,57% 65%,45% 35%);animation:fxHalfRight .6s ease-in both}
+
+/* 場のカードは、置かれた1枚だけを動かす */
+.field-card{animation:none}
+.field-card.fx-placed{animation:cardPop .32s cubic-bezier(.2,.9,.3,1.2) .2s both}
+
+/* 決着。暗転を遅らせるのは背景だけで、枠と再戦ボタンは最初から使える */
+#gameOverModal.fx-dim{animation:fxDim .8s linear}
+#gameOverModal.fx-win>div{box-shadow:0 0 40px 8px rgba(235,208,127,.6)}
+#gameOverModal.fx-lose>div{filter:saturate(.35)}
+#gameOverFx:not(:empty){margin:-8px 0 16px}
+.fx-seals{display:flex;justify-content:center;gap:8px;height:30px;align-items:center}
+.fx-seal.fx-shattered{position:relative;transform:none;opacity:1;clip-path:polygon(0 0,46% 6%,40% 44%,54% 56%,44% 100%,0 92%,8% 52%,0 0,56% 0,100% 10%,92% 48%,100% 100%,56% 94%,66% 54%,52% 42%,56% 0);animation:fxShatter .5s ease-out .2s both}
+.fx-result-text{font-weight:900;font-size:15px;color:#ffc4c4;line-height:24px}
+
+.fx-toggle[aria-pressed="false"]#soundToggle{opacity:.65}
+
+@keyframes fxNoticeIn{from{opacity:0;transform:scale(.85)}}
+@keyframes fxRise{0%{opacity:0;margin-top:8px}20%,75%{opacity:1}100%{opacity:0;margin-top:-10px}}
+@keyframes fxStamp{0%{opacity:0;scale:2}25%{opacity:1;scale:1}80%{opacity:1}100%{opacity:0}}
+@keyframes fxFly{0%{translate:0 0;opacity:1}85%{opacity:1}100%{translate:var(--fx-dx,0) var(--fx-dy,0);opacity:0}}
+@keyframes fxStopped{0%{translate:0 0}55%,75%{translate:var(--fx-dx,0) var(--fx-dy,0);opacity:1}100%{translate:var(--fx-dx,0) var(--fx-dy,0);opacity:0}}
+@keyframes fxFade{0%,60%{opacity:1}100%{opacity:0}}
+@keyframes fxRing{from{scale:.4;opacity:1}to{scale:1.3;opacity:0}}
+@keyframes fxClose{0%{scale:1.8;opacity:0}45%{scale:1;opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes fxHalfLeft{0%,25%{translate:0 0;rotate:0deg;opacity:1}100%{translate:-16px 30px;rotate:-50deg;opacity:0}}
+@keyframes fxHalfRight{0%,25%{translate:0 0;rotate:0deg;opacity:1}100%{translate:16px 30px;rotate:50deg;opacity:0}}
+@keyframes fxShard{from{transform:rotate(var(--fx-angle)) translateY(0);opacity:1}to{transform:rotate(var(--fx-angle)) translateY(-44px) scale(.6);opacity:0}}
+@keyframes fxCrumble{0%{opacity:.95;filter:none}100%{opacity:0;translate:0 24px;scale:.85;rotate:6deg;filter:blur(3px) grayscale(1)}}
+@keyframes fxShatter{from{clip-path:polygon(0 0,50% 0,50% 44%,50% 56%,50% 100%,0 100%,0 52%,0 0,50% 0,100% 0,100% 48%,100% 100%,50% 100%,50% 56%,50% 44%,50% 0);scale:1.35}}
+@keyframes fxDim{0%,68.75%{background-color:transparent}}
+
+/* 動きを抑える。文字・数値・朱印・縁取りは動かさずに出す */
+html[data-motion="reduced"] .shake,
+html[data-motion="reduced"] .flash-overlay.trigger,
+html[data-motion="reduced"] .hr-card.type-ur::after,
+html[data-motion="reduced"] .field-card,
+html[data-motion="reduced"] #fxLayer *,
+html[data-motion="reduced"] #fxNotice *,
+html[data-motion="reduced"] #gameOverModal,
+html[data-motion="reduced"] .fx-seal{animation:none !important}
+html[data-motion="reduced"] .hr-card,
+html[data-motion="reduced"] .field-card,
+html[data-motion="reduced"] .trust-chip,
+html[data-motion="reduced"] .btn-antique,
+html[data-motion="reduced"] #app .transition-all{transition:none}
+html[data-motion="reduced"] .hr-card.playable:hover,
+html[data-motion="reduced"] .field-card:hover,
+html[data-motion="reduced"] .btn-antique:hover:not(:disabled),
+html[data-motion="reduced"] .btn-antique:active:not(:disabled),
+html[data-motion="reduced"] .trust-chip.lost{transform:none}
+/* fx.js が動く前や読み込めない時 */
+@media (prefers-reduced-motion: reduce){
+  html:not([data-motion]) .shake,
+  html:not([data-motion]) .flash-overlay.trigger,
+  html:not([data-motion]) .hr-card.type-ur::after{animation:none}
+  html:not([data-motion]) .hr-card,
+  html:not([data-motion]) .field-card,
+  html:not([data-motion]) .trust-chip,
+  html:not([data-motion]) .btn-antique,
+  html:not([data-motion]) #app .transition-all{transition:none}
+  html:not([data-motion]) .hr-card.playable:hover,
+  html:not([data-motion]) .field-card:hover,
+  html:not([data-motion]) .btn-antique:hover:not(:disabled),
+  html:not([data-motion]) .btn-antique:active:not(:disabled),
+  html:not([data-motion]) .trust-chip.lost{transform:none}
+}

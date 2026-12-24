@@ -25,7 +25,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center justify-end gap-2">
         <span id="turnBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-[#1e242d] border border-[#c9a24b]/50 text-[#ebd07f]">
           TURN 1 / あなた
         </span>
@@ -34,6 +34,12 @@
         </button>
         <button id="restartBtnTop" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#332022] hover:bg-[#49282b] border border-[#9e2a2b]/70 text-[#f6dada] transition cursor-pointer">
           やり直し
+        </button>
+        <button type="button" id="soundToggle" class="fx-toggle px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer" aria-label="効果音" aria-pressed="true">
+          音 ON
+        </button>
+        <button type="button" id="motionToggle" class="fx-toggle px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer" aria-label="動きを抑える" aria-pressed="false">
+          動き 通常
         </button>
       </div>
     </header>
@@ -199,14 +205,21 @@
       <div id="gameOverIcon" class="text-4xl mb-2">⚖</div>
       <h2 id="gameOverTitle" class="font-serif-jp text-2xl font-black text-[#ebd07f] mb-1">勝利！</h2>
       <p id="gameOverReason" class="text-sm text-[#e0d6c2] mb-5">相手の尊厳が0になりました。</p>
+      <div id="gameOverFx"></div>
       <button id="rematchBtn" class="btn-antique px-6 py-2.5 rounded-xl font-serif-jp font-bold text-base cursor-pointer w-full">
         もう一度対戦する
       </button>
     </div>
   </div>
 
+  <!-- 演出の描画先。操作は受けない -->
+  <div id="fxLayer" aria-hidden="true"></div>
+  <div id="fxNotice" role="status" aria-live="polite"><div class="fx-notice-top"></div><div class="fx-notice-bottom"></div></div>
+
   <script src="js/art.js"></script>
   <script src="js/cards.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/fx.js"></script>
   <script src="js/game.js"></script>
   <script src="js/cpu.js"></script>
   <script src="js/render.js"></script>
