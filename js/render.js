@@ -158,4 +158,5 @@ document.getElementById('zoomModal').addEventListener('click', () => {
 });
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('zoomModal').classList.add('hidden')});
-window.addEventListener('load', startGame);
+// 起動処理が用意できていれば任せ、なければ従来どおり自分で始める
+if (!window.gameBoot) window.addEventListener('load', startGame);

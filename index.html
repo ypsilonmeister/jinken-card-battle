@@ -7,8 +7,201 @@
   <!-- Tailwind CSS -->
   <link rel="stylesheet" href="css/tailwind.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <script defer src="js/art.js"></script>
+  <script defer src="js/cards.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/cpu.js"></script>
+  <script defer src="js/render.js"></script>
 </head>
 <body class="table-felt">
+
+  <!-- 起動時のローディング画面 -->
+  <dialog id="loadingScreen" class="loading-screen table-felt" aria-labelledby="loadingTitle">
+    <div class="loading-inner">
+      <p id="loadingTitle" class="loading-title font-serif-jp">人権カードバトル</p>
+      <p class="loading-copy font-serif-jp">奪えば勝てる。ただし、奪いすぎると自分が終わる。</p>
+      <div class="loading-cards" aria-hidden="true"><span></span><span></span><span></span></div>
+      <label for="loadingProgress">読み込み状況</label>
+      <progress id="loadingProgress" max="6" value="0"></progress>
+      <p id="loadingStatus" role="status">読み込んでいます…</p>
+      <button id="loadingSkip" type="button" class="btn-antique font-serif-jp">スキップして対戦へ</button>
+      <button id="loadingReload" type="button" class="btn-antique font-serif-jp" hidden>再読み込み</button>
+    </div>
+  </dialog>
+  <!-- 読み込みの監視と対戦の起動。通信を増やさないためインラインに置く -->
+  <script id="loadingBoot">
+  (function () {
+    'use strict';
+    var MIN_VISIBLE_MS = 800;
+    var FADE_MS = 200;
+    var FAILED_MESSAGE = '読み込みに失敗しました。再読み込みしてください。';
+
+    // 進捗・起動・終了の判定。DOM は view、時刻とタイマーは clock 経由で扱う。
+    function createLoading(total, view, clock, startGame) {
+      var shownAt = clock.now();
+      var done = 0;
+      var broken = false;   // 取得・実行の失敗
+      var failed = false;   // 失敗表示に切り替えた（元には戻さない）
+      var started = false;
+      var pageLoaded = false;
+      var skipReserved = false;
+      var closed = false;
+      var timer = null;
+
+      function finish() {
+        if (closed || failed) return;
+        closed = true;
+        clock.clearTimer(timer);
+        view.close();
+      }
+
+      function fadeOut() {
+        if (view.reducedMotion()) return finish();
+        view.fade();
+        timer = clock.setTimer(finish, FADE_MS);
+      }
+
+      function scheduleAutoClose() {
+        if (!started || !pageLoaded || closed) return;
+        var rest = MIN_VISIBLE_MS - (clock.now() - shownAt);
+        if (rest > 0) timer = clock.setTimer(fadeOut, rest);
+        else fadeOut();
+      }
+
+      function fail() {
+        if (failed) return;
+        failed = true;
+        clock.clearTimer(timer);
+        view.fail(FAILED_MESSAGE);
+      }
+
+      return {
+        step: function () {
+          done += 1;
+          view.progress(done);
+          // 失敗表示やスキップ予約の文は、後から来る進捗で上書きしない
+          if (!failed && !skipReserved) view.status('読み込んでいます…（' + done + ' / ' + total + '）');
+        },
+        breakLoad: function () { broken = true; },
+        pageLoad: function () {
+          pageLoaded = true;
+          this.step();
+          scheduleAutoClose();
+        },
+        boot: function (scriptsLoaded) {
+          if (started || failed) return;
+          if (broken || !scriptsLoaded) return fail();
+          try {
+            startGame();
+          } catch (error) {
+            console.error(error);
+            return fail();
+          }
+          started = true;
+          if (skipReserved) finish();
+          else scheduleAutoClose();
+        },
+        skip: function () {
+          if (closed || failed) return;
+          if (started) return finish();
+          skipReserved = true;
+          view.status('準備ができしだい始めます');
+        },
+        isClosed: function () { return closed; }
+      };
+    }
+
+    var dialog = document.getElementById('loadingScreen');
+    var shown = false;
+    var abandoned = false;
+
+    function open() {
+      try {
+        dialog.showModal();
+        shown = true;
+      } catch (error) {
+        shown = false;
+      }
+    }
+
+    try {
+      var progress = document.getElementById('loadingProgress');
+      var status = document.getElementById('loadingStatus');
+      var skipButton = document.getElementById('loadingSkip');
+      var reloadButton = document.getElementById('loadingReload');
+      var scripts = Array.prototype.slice.call(document.querySelectorAll('script[defer][src]'));
+      var loaded = new Set();
+      var booted = false;
+
+      open();
+      progress.max = scripts.length + 1;
+
+      var loading = createLoading(scripts.length + 1, {
+        progress: function (done) { progress.value = done; },
+        status: function (message) { status.textContent = message; },
+        fail: function (message) {
+          status.textContent = message;
+          skipButton.hidden = true;
+          reloadButton.hidden = false;
+          if (shown) reloadButton.focus();
+          else document.getElementById('actionBanner').textContent = message;
+        },
+        reducedMotion: function () {
+          return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        },
+        fade: function () { dialog.classList.add('is-leaving'); },
+        close: function () { if (shown) dialog.close(); }
+      }, {
+        now: function () { return performance.now(); },
+        setTimer: function (fn, ms) { return setTimeout(fn, ms); },
+        clearTimer: function (id) { clearTimeout(id); }
+      }, function () { window.startGame(); });
+
+      document.addEventListener('load', function (event) {
+        if (scripts.indexOf(event.target) === -1 || loaded.has(event.target)) return;
+        loaded.add(event.target);
+        loading.step();
+      }, true);
+      document.addEventListener('error', function (event) {
+        if (scripts.indexOf(event.target) !== -1) loading.breakLoad();
+      }, true);
+      // 構文エラーや実行時例外でも load は発火するので、起動までは例外も見る
+      window.addEventListener('error', function (event) {
+        var ours = scripts.some(function (script) { return script.src === event.filename; });
+        if (!booted && ours) loading.breakLoad();
+      });
+      window.addEventListener('load', function () { loading.pageLoad(); });
+
+      dialog.addEventListener('click', function () { loading.skip(); });
+      reloadButton.addEventListener('click', function () { location.reload(); });
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || !shown || loading.isClosed()) return;
+        event.preventDefault();
+        loading.skip();
+      });
+      dialog.addEventListener('cancel', function (event) {
+        event.preventDefault();
+        loading.skip();
+      });
+      // ブラウザが直接閉じた場合は開き直す
+      dialog.addEventListener('close', function () {
+        if (!abandoned && !loading.isClosed() && !dialog.open) open();
+      });
+
+      var boot = function () {
+        booted = true;
+        loading.boot(loaded.size === scripts.length);
+      };
+      document.addEventListener('DOMContentLoaded', boot);
+      window.gameBoot = boot;
+    } catch (error) {
+      // 準備に失敗したら画面を閉じ、render.js の従来の起動に任せる
+      console.error(error);
+      abandoned = true;
+      if (shown) dialog.close();
+    }
+  })();
+  </script>
 
   <!-- UR降臨フラッシュ演出 -->
   <div id="flashOverlay" class="flash-overlay"></div>
@@ -205,11 +398,5 @@
       </button>
     </div>
   </div>
-
-  <script src="js/art.js"></script>
-  <script src="js/cards.js"></script>
-  <script src="js/game.js"></script>
-  <script src="js/cpu.js"></script>
-  <script src="js/render.js"></script>
 </body>
 </html>
