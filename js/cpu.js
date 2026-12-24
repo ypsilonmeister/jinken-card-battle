@@ -1,8 +1,13 @@
 // 人権カードバトル — CPU の思考（ターンの実行とカード評価）
 // Issue #3 で index.html から分割（元の記述順どおり）
 
+// ドローする場合に山札へ残しておきたい枚数と、《公共の福祉》で守りに入る尊厳
+const CPU_DECK_RESERVE = 8;
+const CPU_GUARD_HP = 3;
+
 /**
  * CPUの思考ルーチン（簡易AI）
+ * 参照するのは公開情報と自分の手札だけ（相手の手札と山札の中身は読まない）。
  */
 function runCpuTurn() {
   if (state.gameOver) return;
@@ -12,41 +17,12 @@ function runCpuTurn() {
     if(state!==match)return;
     if (state.gameOver) return;
 
-    // プレイ可能なカードをスコア付きで評価
-    const playable = state.cpu.hand.filter(c => canPlayCard('cpu', c));
-    if (playable.length === 0) {
-      endTurnEffects('cpu');
-      if (state.gameOver) return;
-      state.turn += 1;
-      state.active = 'player';
-      state.busy = false;
-      startTurn('player');
-      setBanner(`TURN ${state.turn}：あなたのターンです。`);
-      render();
+    const card = chooseCpuCard();
+    if (!card) {
+      finishCpuTurn();
       return;
     }
-
-    // 信頼が1のときは《公共の福祉》を原則使わない
-    const candidates = playable.filter(c => {
-      if (c.id === 'kokyo' && (state.cpu.trust <= 1 || state.cpu.shield)) return false;
-      return true;
-    });
-
-    if (candidates.length === 0) {
-      endTurnEffects('cpu');
-      if (state.gameOver) return;
-      state.turn += 1;
-      state.active = 'player';
-      state.busy = false;
-      startTurn('player');
-      setBanner(`TURN ${state.turn}：あなたのターンです。`);
-      render();
-      return;
-    }
-
-    // 優先度スコア
-    candidates.sort((a, b) => scoreCpuCard(b) - scoreCpuCard(a));
-    playCard('cpu', candidates[0].uid);
+    playCard('cpu', card.uid);
 
     if (!state.gameOver) {
       setTimeout(step, 700);
@@ -54,6 +30,142 @@ function runCpuTurn() {
   };
 
   step();
+}
+
+function finishCpuTurn() {
+  endTurnEffects('cpu');
+  if (state.gameOver) return;
+  state.turn += 1;
+  state.active = 'player';
+  state.busy = false;
+  startTurn('player');
+  setBanner(`TURN ${state.turn}：あなたのターンです。`);
+  render();
+}
+
+// 次に使うカードを返す。使わないなら null。状態は変更しない。
+function chooseCpuCard() {
+  const playable = state.cpu.hand.filter(c => canPlayCard('cpu', c));
+  const card = findCpuLethal()
+    || playable.filter(c => !shouldCpuHold(c))
+      .sort((a, b) => scoreCpuCard(b) - scoreCpuCard(a))[0]
+    || findCpuOverflowEscape(playable);
+  // 使えないカードを返すと playCard が何もせず、CPUのターンが終わらなくなる
+  return card && canPlayCard('cpu', card) ? card : null;
+}
+
+function shouldCpuHold(card) {
+  if (card.id === 'kokyo') {
+    return state.cpu.trust < 3 || state.cpu.hp > CPU_GUARD_HP
+      || state.cpu.shield || hasPlayerContract();
+  }
+  if (state.player.shield && ['teiko', 'iken', 'leviathan'].includes(card.id)) return true;
+  return !isCpuDrawSafe(card);
+}
+
+// ドローするカードが、抱え込み・枯渇を招かないか（ドローしないカードは true）
+function isCpuDrawSafe(card) {
+  let draws = 0;
+  if (card.id === 'gakumon') draws = 2;
+  else if (card.id === 'senkyo' || card.id === 'mokuhi') draws = 1;
+  else if (card.id === 'disclosure' && !state.player.shield) draws = 1;
+  if (draws === 0) return true;
+  return state.cpu.hand.length - 1 + draws <= 8
+    && state.cpu.deck.length - draws >= CPU_DECK_RESERVE;
+}
+
+function hasPlayerContract() {
+  return state.player.field.some(c => c.id === 'keiyaku');
+}
+
+// 他に使うカードがないとき、次の強制ドローで抱え込まないように手札を減らす
+function findCpuOverflowEscape(playable) {
+  const cpu = state.cpu;
+  if (cpu.hand.length < 8 || cpu.deck.length === 0) return null;
+
+  if (state.player.shield) {
+    for (const id of ['iken', 'leviathan', 'teiko']) {
+      const held = playable.find(c => c.id === id);
+      if (held) return held;
+    }
+    return null;
+  }
+
+  // 9枚以上では1枚減らしても抱え込むので、信頼を払う意味がない
+  if (cpu.hand.length !== 8 || cpu.trust < 2 || hasPlayerContract()) return null;
+  return playable.find(c => c.id === 'kokyo') || null;
+}
+
+/**
+ * このターンに確実に勝てる手順の1枚目を返す。なければ null。
+ * 引くカードが不確定なドロー系と、ダメージにならない《公共の福祉》は使わない。
+ */
+function findCpuLethal() {
+  const { cpu, player } = state;
+  const hasDanketsu = cpu.hand.some(c => c.id === 'danketsu');
+  const usable = cpu.hand.filter(c => c.isAttack || c.id === 'umaregu'
+    || c.id === 'disclosure' || (hasDanketsu && c.type === '権利'));
+  const failed = new Set();
+
+  // game.js の canPlayCard・playCard・dealDamage と同じ遷移を仮想状態で辿る
+  function apply(s, card) {
+    if (card.cost > s.mana) return null;
+    if (card.id === 'iken' && s.hp > 5) return null;
+    if (card.id === 'umaregu' && (s.hp > 3 || cpu.usedUmaregu)) return null;
+    const next = { ...s, mana: s.mana - card.cost };
+
+    if (card.id === 'disclosure') {
+      if (!s.oppShield) return null;
+      next.oppShield = false;
+      next.oppTrust -= 1;
+      return next;
+    }
+    if (card.isAttack && s.oppShield) {
+      next.oppShield = false;
+      return next;
+    }
+    if (card.type === '権利') {
+      next.field += 1;
+      return next;
+    }
+
+    let damage = 0;
+    switch (card.id) {
+      case 'hyogen': damage = 2; break;
+      case 'byodo': damage = 1; break;
+      case 'danketsu': damage = Math.max(1, s.field); break;
+      case 'iken':
+      case 'teiko': damage = 3; break;
+      case 'umaregu': next.hp = 10; damage = 2; break;
+      case 'leviathan': next.field = 0; damage = 4; break;
+    }
+    if (next.oppSilence) {
+      damage -= 1;
+      next.oppSilence = false;
+    }
+    next.oppHp -= damage;
+    return next;
+  }
+
+  function search(hand, s) {
+    const key = [hand.map(c => c.uid), s.mana, s.hp, s.field,
+      s.oppHp, s.oppTrust, s.oppShield, s.oppSilence].join('|');
+    if (failed.has(key)) return null;
+    for (const card of hand) {
+      const next = apply(s, card);
+      if (!next) continue;
+      if (next.oppHp <= 0 || next.oppTrust <= 0
+        || search(hand.filter(c => c !== card), next)) return card;
+    }
+    failed.add(key);
+    return null;
+  }
+
+  return search(usable, {
+    mana: cpu.mana, hp: cpu.hp, field: cpu.field.length,
+    oppHp: player.hp, oppTrust: player.trust,
+    oppShield: player.shield, oppSilence: player.silence
+  });
 }
 
 function scoreCpuCard(card) {
