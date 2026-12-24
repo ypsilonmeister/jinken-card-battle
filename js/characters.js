@@ -12,7 +12,7 @@ const CPU_CHARACTERS = {
     title: '総合窓口（標準）',
     creed: 'ご用件を、公平に承ります。',
     style: '偏りのない打ち方。比較の基準。',
-    portrait: 'assets/characters/standard.svg',
+    portrait: 'assets/characters/standard.webp',
     alt: 'メイド服のアンドロイド、ミンナ',
     lines: {
       start: '本日の対戦を受け付けました。',
@@ -31,7 +31,7 @@ const CPU_CHARACTERS = {
     title: '統制主義者',
     creed: '秩序のためなら、信頼など安いものです。',
     style: '早くから《公共の福祉》で守る。信頼が減りやすい。',
-    portrait: 'assets/characters/control.svg',
+    portrait: 'assets/characters/control.webp',
     alt: '軍装風の礼装と制帽の女性、鷹司レイカ',
     lines: {
       start: '秩序の前に、整列なさい。',
@@ -50,7 +50,7 @@ const CPU_CHARACTERS = {
     title: '官僚主義者',
     creed: 'まず制度を整えましょう。話はそれからです。',
     style: '権利を先に並べ、引き続ける。山札が尽きやすい。',
-    portrait: 'assets/characters/bureau.svg',
+    portrait: 'assets/characters/bureau.webp',
     alt: '三つ揃いのスーツと眼鏡の男性、文月ツヅル',
     lines: {
       start: 'では、書類の確認から。',
@@ -72,7 +72,7 @@ const CPU_CHARACTERS = {
     title: '大衆迎合者',
     creed: 'みんなの声が、わたしの答え！',
     style: '世論を集めてすぐ攻撃。息切れが早く、守りは薄い。',
-    portrait: 'assets/characters/populist.svg',
+    portrait: 'assets/characters/populist.webp',
     alt: 'ステージ衣装でマイクを持つ女性、天乃ヒカリ',
     lines: {
       start: 'みんな、応援よろしくね！',
@@ -94,7 +94,7 @@ const CPU_CHARACTERS = {
     title: '自由放任者',
     creed: '止める理由がないなら、進むだけさ。',
     style: '権利より攻撃。《公共の福祉》は使わない。',
-    portrait: 'assets/characters/liberal.svg',
+    portrait: 'assets/characters/liberal.webp',
     alt: '開襟シャツに上着をなびかせる男性、風間ジン',
     lines: {
       start: 'ルールは少ないほうがいい。',
