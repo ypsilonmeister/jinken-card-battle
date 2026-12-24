@@ -13,7 +13,7 @@
 node tests/sim/card-balance.js --suite issue18 --seeds 2001-7000 --out result.json
 ```
 
-- 基準にした main: `ce96d96`
+- 基準にした main: `cd366e6`
 - 両席は `standard` のCPU。「新CPU」は現行の `js/cpu.js`、「使い切り型」は使えるカードを使い切る判断です。
 - `before` はメモリ上で変更前の数値に戻した条件、`after` は現在の `js/` の数値です。
 - 1条件10,000局（各シードを席を入れ替えて2局）。±は95%信頼区間です。
