@@ -67,6 +67,51 @@ for (const me of ['player', 'cpu']) {
       assertDefeat(game, me, /信用失墜|信頼が尽き/);
     });
 
+    test('《公共の福祉》: 無効化に成功すると信頼が1戻る', () => {
+      const game = newMatch();
+      play(game, me, 'kokyo');
+      play(game, opp, 'hyogen');
+      assert.equal(game.state[me].hp, 10);
+      assert.equal(game.state[me].shield, false);
+      assert.equal(game.state[me].trust, 3);
+      assert.ok(game.state.logs.some((l) => l.includes('信頼 +1')));
+    });
+
+    test('《公共の福祉》: 回復しても信頼は上限3を超えない', () => {
+      const game = newMatch();
+      game.state[me].shield = true;
+      play(game, opp, 'hyogen');
+      assert.equal(game.state[me].trust, 3);
+      assert.ok(!game.state.logs.some((l) => l.includes('信頼 +1')));
+    });
+
+    test('《公共の福祉》: 情報公開請求で解除された時は信頼が戻らない', () => {
+      const game = newMatch();
+      play(game, me, 'kokyo');
+      play(game, opp, 'disclosure');
+      assert.equal(game.state[me].shield, false);
+      assert.equal(game.state[me].trust, 1);
+    });
+
+    test('《生具別尊》: 尊厳3では使えない', () => {
+      const game = newMatch();
+      game.state[me].hp = 3;
+      play(game, me, 'umaregu');
+      assert.equal(game.state[me].hp, 3);
+      assert.equal(game.state[me].usedUmaregu, false);
+      assert.equal(game.state[me].hand.length, 1);
+      assert.equal(game.state[opp].hp, 10);
+    });
+
+    test('《生具別尊》: 尊厳2で降臨する', () => {
+      const game = newMatch();
+      game.state[me].hp = 2;
+      play(game, me, 'umaregu');
+      assert.equal(game.state[me].hp, 10);
+      assert.equal(game.state[me].usedUmaregu, true);
+      assert.equal(game.state[opp].hp, 8);
+    });
+
     test('公約の抱え込み: 手札7枚なら普通に引ける', () => {
       const game = newMatch();
       const side = game.state[me];
