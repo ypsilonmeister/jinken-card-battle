@@ -41,7 +41,7 @@ function renderField(containerId, cards) {
           ${extra}
         </div>
         <div class="art-frame h-[64px] my-1">
-          ${getCardArtSvg(c.id)}
+          ${getCardArt(c.id)}
         </div>
         <div class="font-serif-jp font-bold text-[10.5px] leading-tight text-[#1e1b18] line-clamp-2 text-center">《${c.name}》</div>
       `;
@@ -77,7 +77,7 @@ function renderHand() {
         </div>
         <div class="font-serif-jp font-black text-[12.5px] leading-snug mb-1.5 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
         <div class="art-frame ${card.type === 'UR' ? 'ur-frame' : ''} h-[78px] mb-1.5">
-          ${getCardArtSvg(card.id)}
+          ${getCardArt(card.id)}
         </div>
         <p class="text-[10.5px] leading-snug ${card.type === 'UR' ? 'text-[#f2e7ca]' : 'text-[#3a3329]'}">${card.text}</p>
       </div>
