@@ -44,6 +44,7 @@ function startGame() {
     active: 'player', // 'player' or 'cpu'
     gameOver: false,
     busy: false,
+    trustLossCause: null, // 直近に信頼が減った原因（エピローグの選択に使う）
     player: initSide(),
     cpu: initSide(),
     logs: ['双方とも尊厳10、信頼カウンター3、手札5枚でスタート。']
@@ -86,12 +87,14 @@ function triggerGoldFlash() {
 function drawCard(sideKey, silent = false) {
   const side = state[sideKey];
   if (side.deck.length === 0) {
+    state.trustLossCause = 'deckout';
     side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を出し尽くした。信頼 −1。');checkGameOver();
     if (!silent) addLog(`${sideKey === 'player' ? 'あなた' : 'CPU'}の山札が尽きた！`);
     return;
   }
   if (side.hand.length >= 8) {
     side.deck.pop();
+    state.trustLossCause = 'hoard';
     side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を抱え込みすぎた。1枚破棄、信頼 −1。');checkGameOver();
     return;
   }
@@ -120,10 +123,29 @@ function dealDamage(targetKey, amount, sourceLabel = '') {
   checkGameOver();
 }
 
+// 勝者と終わり方で引くエピローグ。該当がなければ表示しない。
+const EPILOGUES = {
+  player: {
+    kokyo: '守るための言葉を、守る側が使い果たした。',
+    disclosure: '開示された文書の山の前で、統制は言葉を失った。',
+    hoard: '抱えた公約の重さで、相手は立っていられなくなった。',
+    deckout: '約束の在庫が尽きた。相手には、もう言うべきことが残っていなかった。',
+    dignity: '力は尽きた。だが、尽きたのは相手の力のほうだった。'
+  },
+  cpu: {
+    kokyo: '最も便利な魔法の言葉を、あなたが最後まで使った。',
+    disclosure: '開示されたのは、あなたが構えていた理由のほうだった。',
+    hoard: '抱えたままでは、次の一歩は出なかった。',
+    deckout: '出せる公約は、もう一枚もなかった。信じる理由も、一緒に尽きていた。',
+    dignity: '尊厳は奪われた。ただし、奪われたという記録だけは残った。'
+  }
+};
+
 function checkGameOver() {
   if (state.gameOver) return true;
   let winner = null;
   let reason = '';
+  let ending = state.trustLossCause;
 
   if (state.player.trust <= 0) {
     winner = 'cpu';
@@ -134,20 +156,23 @@ function checkGameOver() {
   } else if (state.player.hp <= 0) {
     winner = 'cpu';
     reason = 'あなたの尊厳（HP）が0になりました。';
+    ending = 'dignity';
   } else if (state.cpu.hp <= 0) {
     winner = 'player';
     reason = 'CPUの尊厳（HP）を0にし、あなたの勝利です！';
+    ending = 'dignity';
   }
 
   if (winner) {
     state.gameOver = true;
-    showGameOver(winner, reason);
+    showGameOver(winner, reason, EPILOGUES[winner][ending] ?? '');
     return true;
   }
+  state.trustLossCause = null; // 続行するなら、この原因は持ち越さない
   return false;
 }
 
-function showGameOver(winner, reason) {
+function showGameOver(winner, reason, epilogue = '') {
   const modal = document.getElementById('gameOverModal');
   const title = document.getElementById('gameOverTitle');
   const icon = document.getElementById('gameOverIcon');
@@ -163,6 +188,9 @@ function showGameOver(winner, reason) {
     title.className = 'font-serif-jp text-2xl font-black text-[#d96c6c] mb-1';
   }
   reasonEl.textContent = reason;
+  const epilogueEl = document.getElementById('gameOverEpilogue');
+  epilogueEl.textContent = epilogue;
+  epilogueEl.classList.toggle('hidden', !epilogue);
   modal.classList.remove('hidden');
   render();
 }
@@ -232,6 +260,7 @@ function playCard(sideKey, cardUid) {
   switch (card.id) {
     case 'disclosure':
       if(opp.shield){
+        state.trustLossCause = 'disclosure';
         opp.shield=false; opp.trust--;
         addLog(actorName+'が情報公開を請求。相手の防御解除、信頼 −1。');
         if(checkGameOver()) return;
@@ -271,6 +300,7 @@ function playCard(sideKey, cardUid) {
       break;
     }
     case 'kokyo':
+      state.trustLossCause = 'kokyo';
       side.trust -= 1;
       side.shield = true;
       addLog(`${actorName}は《公共の福祉》を構えた！（信頼 -1）`);
