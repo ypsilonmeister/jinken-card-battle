@@ -10,6 +10,9 @@
   <script defer src="js/art.js"></script>
   <script defer src="js/cards.js"></script>
   <script defer src="js/characters.js"></script>
+  <!-- 演出。読み込めなくても対戦は始める -->
+  <script defer src="js/sound.js" data-optional></script>
+  <script defer src="js/fx.js" data-optional></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/cpu.js"></script>
   <script defer src="js/render.js"></script>
@@ -23,7 +26,7 @@
       <p class="loading-copy font-serif-jp">奪えば勝てる。ただし、奪いすぎると自分が終わる。</p>
       <div class="loading-cards" aria-hidden="true"><span></span><span></span><span></span></div>
       <label for="loadingProgress">読み込み状況</label>
-      <progress id="loadingProgress" max="7" value="0"></progress>
+      <progress id="loadingProgress" max="9" value="0"></progress>
       <p id="loadingStatus" role="status">読み込んでいます…</p>
       <button id="loadingSkip" type="button" class="btn-antique font-serif-jp">スキップして対戦へ</button>
       <button id="loadingReload" type="button" class="btn-antique font-serif-jp" hidden>再読み込み</button>
@@ -133,6 +136,8 @@
       var scripts = Array.prototype.slice.call(document.querySelectorAll('script[defer][src]'));
       var loaded = new Set();
       var booted = false;
+      // data-optional（演出）は、失敗しても起動を止めない
+      var required = scripts.filter(function (script) { return !script.hasAttribute('data-optional'); });
 
       open();
       progress.max = scripts.length + 1;
@@ -164,11 +169,11 @@
         loading.step();
       }, true);
       document.addEventListener('error', function (event) {
-        if (scripts.indexOf(event.target) !== -1) loading.breakLoad();
+        if (required.indexOf(event.target) !== -1) loading.breakLoad();
       }, true);
       // 構文エラーや実行時例外でも load は発火するので、起動までは例外も見る
       window.addEventListener('error', function (event) {
-        var ours = scripts.some(function (script) { return script.src === event.filename; });
+        var ours = required.some(function (script) { return script.src === event.filename; });
         if (!booted && ours) loading.breakLoad();
       });
       window.addEventListener('load', function () { loading.pageLoad(); });
@@ -191,7 +196,7 @@
 
       var boot = function () {
         booted = true;
-        loading.boot(loaded.size === scripts.length);
+        loading.boot(required.every(function (script) { return loaded.has(script); }));
       };
       document.addEventListener('DOMContentLoaded', boot);
       window.gameBoot = boot;
@@ -219,7 +224,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center justify-end gap-2">
         <span id="turnBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-[#1e242d] border border-[#c9a24b]/50 text-[#ebd07f]">
           TURN 1 / あなた
         </span>
@@ -231,6 +236,12 @@
         </button>
         <button id="restartBtnTop" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#332022] hover:bg-[#49282b] border border-[#9e2a2b]/70 text-[#f6dada] transition cursor-pointer">
           やり直し
+        </button>
+        <button type="button" id="soundToggle" class="fx-toggle px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer" aria-label="効果音" aria-pressed="true">
+          音 ON
+        </button>
+        <button type="button" id="motionToggle" class="fx-toggle px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer" aria-label="動きを抑える" aria-pressed="false">
+          動き 通常
         </button>
       </div>
     </header>
@@ -403,6 +414,7 @@
       <h2 id="gameOverTitle" class="font-serif-jp text-2xl font-black text-[#ebd07f] mb-1">勝利！</h2>
       <p id="gameOverReason" class="text-sm text-[#e0d6c2] mb-5">相手の尊厳が0になりました。</p>
       <p id="gameOverEpilogue" class="hidden font-serif-jp text-sm text-[#ebd07f] mb-5"></p>
+      <div id="gameOverFx"></div>
       <button id="rematchBtn" class="btn-antique px-6 py-2.5 rounded-xl font-serif-jp font-bold text-base cursor-pointer w-full">
         もう一度対戦する
       </button>
@@ -425,5 +437,9 @@
       <button id="closeOpponentBtn">閉じる</button>
     </form>
   </dialog>
+
+  <!-- 演出の描画先。操作は受けない -->
+  <div id="fxLayer" aria-hidden="true"></div>
+  <div id="fxNotice" role="status" aria-live="polite"><div class="fx-notice-top"></div><div class="fx-notice-bottom"></div></div>
 </body>
 </html>

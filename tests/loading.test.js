@@ -9,7 +9,8 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const bootSource = html.match(/<script id="loadingBoot">([\s\S]*?)<\/script>/)[1];
-const SCRIPT_NAMES = ['art', 'cards', 'characters', 'game', 'cpu', 'render'];
+const SCRIPT_NAMES = ['art', 'cards', 'characters', 'sound', 'fx', 'game', 'cpu', 'render'];
+const OPTIONAL = ['sound', 'fx']; // 演出。失敗しても起動する
 
 function target(props = {}) {
   const listeners = {};
@@ -52,7 +53,10 @@ function setup({ showModal = true, reduced = false, startError = null } = {}) {
     loadingReload: target({ hidden: true, focus() {} }),
     actionBanner: { textContent: '' },
   };
-  const scripts = SCRIPT_NAMES.map((name) => ({ src: `http://localhost/js/${name}.js` }));
+  const scripts = SCRIPT_NAMES.map((name) => ({
+    src: `http://localhost/js/${name}.js`,
+    hasAttribute: (attr) => attr === 'data-optional' && OPTIONAL.includes(name),
+  }));
   const document = target({
     getElementById: (id) => elements[id],
     querySelectorAll: () => scripts,
@@ -107,7 +111,7 @@ function setup({ showModal = true, reduced = false, startError = null } = {}) {
 test('完了件数に応じて進捗が増え、全件で最大値になる', () => {
   const page = setup();
   const { loadingProgress } = page.elements;
-  assert.equal(loadingProgress.max, 7);
+  assert.equal(loadingProgress.max, SCRIPT_NAMES.length + 1);
   const seen = [];
   for (const script of page.scripts) {
     page.document.emit('load', { target: script });
@@ -116,7 +120,7 @@ test('完了件数に応じて進捗が増え、全件で最大値になる', ()
   page.document.emit('load', { target: {} });
   page.ready();
   page.load();
-  assert.deepEqual([...seen, loadingProgress.value], [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual([...seen, loadingProgress.value], [1, 2, 3, 4, 5, 6, 7, 8, 9]);
 });
 
 test('速い読み込みでは 800ms まで表示し、200ms のフェードで閉じる', () => {
@@ -190,11 +194,21 @@ test('起動前のスキップは予約し、startGame の後に閉じる', () =
   assert.deepEqual(page.calls, ['startGame', 'close']);
 });
 
+test('演出のスクリプトが取得や実行に失敗しても、対戦は始まる', () => {
+  for (const name of OPTIONAL) {
+    const page = setup();
+    page.window.emit('error', { filename: page.scripts[SCRIPT_NAMES.indexOf(name)].src });
+    page.loadScripts([name]);
+    page.ready();
+    assert.deepEqual(page.calls, ['startGame'], name);
+  }
+});
+
 const failures = {
   '取得の失敗': { run: (page) => page.loadScripts(['cards']), starts: 0 },
   '対象スクリプトの例外': {
     run(page) {
-      page.window.emit('error', { filename: page.scripts[4].src });
+      page.window.emit('error', { filename: page.scripts[SCRIPT_NAMES.indexOf('cpu')].src });
       page.loadScripts();
     },
     starts: 0,
@@ -279,7 +293,8 @@ test('render.js は gameBoot がない時だけ、load で startGame を呼ぶ',
 
 test('読み込むのは defer の6本と CSS 2本だけで、loadingBoot はダイアログより後ろにある', () => {
   const external = [...html.matchAll(/<script\b[^>]*\bsrc=[^>]*>/g)].map((m) => m[0]);
-  assert.deepEqual(external, SCRIPT_NAMES.map((name) => `<script defer src="js/${name}.js">`));
+  assert.deepEqual(external, SCRIPT_NAMES.map((name) =>
+    `<script defer src="js/${name}.js"${OPTIONAL.includes(name) ? ' data-optional' : ''}>`));
   const styles = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(styles, ['css/tailwind.css', 'css/style.css']);
   assert.ok(html.indexOf('<dialog id="loadingScreen"') < html.indexOf('<script id="loadingBoot">'));

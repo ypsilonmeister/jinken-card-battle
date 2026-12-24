@@ -34,6 +34,7 @@ function renderField(containerId, cards) {
     } else {
       const div = document.createElement('div');
       div.className = `field-card ${c.isContract ? 'contract-card' : ''}`;
+      div.dataset.uid = c.uid;
       const extra = c.id === 'kinro' ? `<span class="text-[9px] text-[#9e2a2b] font-bold">過労 ${c.kinroCounter}/3</span>` : `<span class="text-[9px] text-[#554c3d]">${c.type}</span>`;
       div.innerHTML = `
         <div class="flex items-center justify-between gap-1">
@@ -86,6 +87,7 @@ function renderHand() {
       </p>
     `;
 
+    div.dataset.uid = card.uid;
     div.tabIndex=0;div.setAttribute('role','button');
     div.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();div.click()}};
     div.onclick=()=>openCardZoom(card);
