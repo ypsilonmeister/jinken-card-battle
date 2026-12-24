@@ -1,5 +1,5 @@
 'use strict';
-// js/cards.js・js/game.js・CPU の思考を node:vm で読み込む。
+// js/cards.js・js/characters.js・js/game.js・CPU の思考を node:vm で読み込む。
 // DOM はスタブに置き換え、setTimeout はキューに積んで呼び出し側が進める。
 const fs = require('node:fs');
 const path = require('node:path');
@@ -26,7 +26,7 @@ function loadCpu(cpuFile = path.join(JS_DIR, 'cpu.js')) {
     setTimeout(fn) { timers.push(fn); },
   });
 
-  for (const file of [path.join(JS_DIR, 'cards.js'), path.join(JS_DIR, 'game.js'), path.resolve(cpuFile)]) {
+  for (const file of [path.join(JS_DIR, 'cards.js'), path.join(JS_DIR, 'characters.js'), path.join(JS_DIR, 'game.js'), path.resolve(cpuFile)]) {
     vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
   }
 

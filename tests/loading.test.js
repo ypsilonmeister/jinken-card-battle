@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const bootSource = html.match(/<script id="loadingBoot">([\s\S]*?)<\/script>/)[1];
-const SCRIPT_NAMES = ['art', 'cards', 'game', 'cpu', 'render'];
+const SCRIPT_NAMES = ['art', 'cards', 'characters', 'game', 'cpu', 'render'];
 
 function target(props = {}) {
   const listeners = {};
@@ -107,7 +107,7 @@ function setup({ showModal = true, reduced = false, startError = null } = {}) {
 test('完了件数に応じて進捗が増え、全件で最大値になる', () => {
   const page = setup();
   const { loadingProgress } = page.elements;
-  assert.equal(loadingProgress.max, 6);
+  assert.equal(loadingProgress.max, 7);
   const seen = [];
   for (const script of page.scripts) {
     page.document.emit('load', { target: script });
@@ -116,7 +116,7 @@ test('完了件数に応じて進捗が増え、全件で最大値になる', ()
   page.document.emit('load', { target: {} });
   page.ready();
   page.load();
-  assert.deepEqual([...seen, loadingProgress.value], [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([...seen, loadingProgress.value], [1, 2, 3, 4, 5, 6, 7]);
 });
 
 test('速い読み込みでは 800ms まで表示し、200ms のフェードで閉じる', () => {
@@ -194,7 +194,7 @@ const failures = {
   '取得の失敗': { run: (page) => page.loadScripts(['cards']), starts: 0 },
   '対象スクリプトの例外': {
     run(page) {
-      page.window.emit('error', { filename: page.scripts[3].src });
+      page.window.emit('error', { filename: page.scripts[4].src });
       page.loadScripts();
     },
     starts: 0,
@@ -270,14 +270,14 @@ test('render.js は gameBoot がない時だけ、load で startGame を呼ぶ',
     const element = target();
     const document = target({ getElementById: () => element });
     vm.runInContext(source, vm.createContext({
-      window, document, startGame: () => { starts += 1; }, onPlayerEndTurn() {},
+      window, document, state: null, startGame: () => { starts += 1; }, onPlayerEndTurn() {},
     }));
     window.emit('load');
     assert.equal(starts, expected);
   }
 });
 
-test('読み込むのは defer の5本と CSS 2本だけで、loadingBoot はダイアログより後ろにある', () => {
+test('読み込むのは defer の6本と CSS 2本だけで、loadingBoot はダイアログより後ろにある', () => {
   const external = [...html.matchAll(/<script\b[^>]*\bsrc=[^>]*>/g)].map((m) => m[0]);
   assert.deepEqual(external, SCRIPT_NAMES.map((name) => `<script defer src="js/${name}.js">`));
   const styles = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/style.css" />
   <script defer src="js/art.js"></script>
   <script defer src="js/cards.js"></script>
+  <script defer src="js/characters.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/cpu.js"></script>
   <script defer src="js/render.js"></script>
@@ -22,7 +23,7 @@
       <p class="loading-copy font-serif-jp">奪えば勝てる。ただし、奪いすぎると自分が終わる。</p>
       <div class="loading-cards" aria-hidden="true"><span></span><span></span><span></span></div>
       <label for="loadingProgress">読み込み状況</label>
-      <progress id="loadingProgress" max="6" value="0"></progress>
+      <progress id="loadingProgress" max="7" value="0"></progress>
       <p id="loadingStatus" role="status">読み込んでいます…</p>
       <button id="loadingSkip" type="button" class="btn-antique font-serif-jp">スキップして対戦へ</button>
       <button id="loadingReload" type="button" class="btn-antique font-serif-jp" hidden>再読み込み</button>
@@ -225,6 +226,9 @@
         <button id="rulesBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer">
           ルール確認
         </button>
+        <button id="opponentBtnTop" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer">
+          相手を選ぶ
+        </button>
         <button id="restartBtnTop" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#332022] hover:bg-[#49282b] border border-[#9e2a2b]/70 text-[#f6dada] transition cursor-pointer">
           やり直し
         </button>
@@ -235,10 +239,11 @@
     <section class="rounded-xl bg-[#11151b]/75 border border-[#c9a24b]/25 p-2.5 sm:p-3 flex flex-col gap-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-full bg-[#2a2124] border border-[#9e2a2b] flex items-center justify-center font-serif-jp font-bold text-[#e6b3b3]">裁</div>
+          <div class="opponent-face"><img id="cpuPortrait" src="assets/characters/standard.svg" alt="" /></div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-serif-jp font-bold text-sm text-[#f6f1e3]">CPU（国家・統制側）</span>
+              <span id="cpuName" class="font-serif-jp font-bold text-sm text-[#f6f1e3]">ミンナ</span>
+              <span id="cpuTitle" class="text-[10px] text-[#c9c0ad]">総合窓口（標準）</span>
               <span id="cpuShieldBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9e2a2b]/80 border border-[#f0a5a5]/60 text-white">公共の福祉 待機中</span>
               <span id="cpuSilenceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3b4658] border border-[#8da1be]/60 text-[#d8e3f5]">黙秘中 (-1)</span>
             </div>
@@ -267,6 +272,11 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="opponent-voice">
+        <span id="cpuCreed" class="opponent-creed"></span>
+        <p id="cpuLine" class="opponent-line" aria-live="polite"></p>
       </div>
 
       <!-- CPU フィールド -->
@@ -396,7 +406,24 @@
       <button id="rematchBtn" class="btn-antique px-6 py-2.5 rounded-xl font-serif-jp font-bold text-base cursor-pointer w-full">
         もう一度対戦する
       </button>
+      <button id="opponentBtnResult" class="mt-2 px-6 py-2 rounded-xl text-sm font-bold bg-[#242b36] border border-[#c9a24b]/40 text-[#f6f1e3] cursor-pointer w-full">
+        相手を選ぶ
+      </button>
     </div>
   </div>
+
+  <!-- 対戦相手の選択 -->
+  <dialog id="opponentModal" aria-labelledby="opponentHeading">
+    <div class="opponent-head">
+      <h2 id="opponentHeading" class="font-serif-jp">対戦相手を選ぶ</h2>
+      <p id="opponentFirstNote" hidden>閉じると標準のミンナと対戦します</p>
+    </div>
+    <div id="opponentList" class="opponent-list">
+      <!-- JSで相手を描画 -->
+    </div>
+    <form method="dialog" class="opponent-foot">
+      <button id="closeOpponentBtn">閉じる</button>
+    </form>
+  </dialog>
 </body>
 </html>
