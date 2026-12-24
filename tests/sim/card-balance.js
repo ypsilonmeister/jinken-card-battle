@@ -48,7 +48,8 @@ const GAME_PATCH = [
     'if (V.kokyoRefund && opp.trust < opp.maxTrust) {\n      opp.trust = Math.min(opp.maxTrust, opp.trust + V.kokyoRefund);'],
   ['    opp.shield = false;\n', `    opp.shield = false;
     if (V.kokyoDraw && opp.hand.length < 8 && opp.deck.length) drawCard(oppKey);\n`],
-  ['side.hp < 3) {\n    side.hp = 3;', 'side.hp < V.seizonFloor) {\n    side.hp = V.seizonFloor;'],
+  ['side.hp < 3) {\n    const healed = 3 - side.hp;\n    side.hp = 3;',
+    'side.hp < V.seizonFloor) {\n    const healed = V.seizonFloor - side.hp;\n    side.hp = V.seizonFloor;'],
 ];
 // リーサル探索も、同じ数値で読ませる
 const CPU_PATCH = [
