@@ -1,0 +1,60 @@
+'use strict';
+// js/cards.js と js/game.js を node:vm で読み込み、DOM だけをスタブに置き換える。
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// GAME_JS_DIR は、壊した複製に対してテストが赤になることを確かめる時に使う。
+const JS_DIR = process.env.GAME_JS_DIR || path.join(__dirname, '..', '..', 'js');
+
+function stubElement() {
+  return {
+    textContent: '',
+    className: '',
+    offsetWidth: 0,
+    classList: { add() {}, remove() {}, toggle() {} },
+  };
+}
+
+// 呼ぶたびに新しいコンテキストを作り、テスト間で状態を共有しない。
+function loadGame() {
+  const elements = new Map();
+  const context = vm.createContext({
+    document: {
+      getElementById(id) {
+        if (!elements.has(id)) elements.set(id, stubElement());
+        return elements.get(id);
+      },
+    },
+    render() {},
+    setTimeout() {},
+  });
+
+  for (const file of ['cards.js', 'game.js']) {
+    const filename = path.join(JS_DIR, file);
+    vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
+  }
+
+  // const・let はコンテキストのプロパティにならないので、式を評価して取り出す。
+  const game = vm.runInContext(`({
+    CARD_DB, DECK_TEMPLATE, createCardInstance, startGame,
+    drawCard, dealDamage, checkGameOver, playCard,
+    get state() { return state; },
+  })`, context);
+  game.element = (id) => context.document.getElementById(id);
+  return game;
+}
+
+// 対戦を開始し、手札と場が空・世論10の状態にする。
+function newMatch() {
+  const game = loadGame();
+  game.startGame();
+  for (const side of [game.state.player, game.state.cpu]) {
+    side.hand.length = 0;
+    side.field.length = 0;
+    side.mana = 10;
+  }
+  return game;
+}
+
+module.exports = { loadGame, newMatch };

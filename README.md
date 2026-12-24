@@ -33,6 +33,9 @@ CPU（国家・統制側）と対戦する、ブラウザで遊べる1人用カ�
 - `js/game.js` — 状態管理・対戦の進行・勝敗判定
 - `js/cpu.js` — CPU の思考（ターンの実行とカード評価）
 - `js/render.js` — 描画とイベント登録・初期化
+- `tests/` — ゲームロジックの単体テスト（Node.js 標準の `node:test`）
+
+テストは `node --test tests/*.test.js` で実行します。
 
 ## 遊び方
 
