@@ -35,16 +35,18 @@ function renderField(containerId, cards) {
       const div = document.createElement('div');
       div.className = `field-card ${c.isContract ? 'contract-card' : ''}`;
       div.dataset.uid = c.uid;
-      const extra = c.id === 'kinro' ? `<span class="text-[9px] text-[#9e2a2b] font-bold">過労 ${c.kinroCounter}/3</span>` : `<span class="text-[9px] text-[#554c3d]">${c.type}</span>`;
+      const extra = c.id === 'kinro'
+        ? `<span class="field-card-meta field-card-overwork text-[9px] text-[#9e2a2b] font-bold">過労 ${c.kinroCounter}/3</span>`
+        : `<span class="field-card-meta field-card-type text-[9px] text-[#554c3d]">${c.type}</span>`;
       div.innerHTML = `
-        <div class="flex items-center justify-between gap-1">
-          <span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#1d232b] border border-[#ebd07f] text-[#ebd07f] text-[9px] font-bold shrink-0">${c.cost}</span>
+        <div class="field-card-head flex items-center justify-between gap-1">
+          <span class="field-card-cost inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#1d232b] border border-[#ebd07f] text-[#ebd07f] text-[9px] font-bold shrink-0">${c.cost}</span>
           ${extra}
         </div>
-        <div class="art-frame h-[64px] my-1">
+        <div class="art-frame field-card-art h-[64px] my-1">
           ${getCardArt(c.id)}
         </div>
-        <div class="font-serif-jp font-bold text-[10.5px] leading-tight text-[#1e1b18] line-clamp-2 text-center">《${c.name}》</div>
+        <div class="field-card-name font-serif-jp font-bold text-[10.5px] leading-tight text-[#1e1b18] line-clamp-2 text-center">《${c.name}》</div>
       `;
       div.addEventListener('click', () => openCardZoom(c));
       slot.appendChild(div);
@@ -72,17 +74,17 @@ function renderHand() {
 
     div.innerHTML = `
       <div>
-        <div class="flex items-start justify-between gap-1 mb-1">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${typeColor}">${card.type}</span>
-          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1d232b] border border-[#ebd07f] text-[#ebd07f] text-xs font-bold shrink-0">${card.cost}</span>
+        <div class="hand-card-top flex items-start justify-between gap-1 mb-1">
+          <span class="hand-card-type px-1.5 py-0.5 rounded text-[10px] font-bold ${typeColor}">${card.type}</span>
+          <span class="hand-card-cost inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1d232b] border border-[#ebd07f] text-[#ebd07f] text-xs font-bold shrink-0">${card.cost}</span>
         </div>
-        <div class="font-serif-jp font-black text-[12.5px] leading-snug mb-1.5 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
-        <div class="art-frame ${card.type === 'UR' ? 'ur-frame' : ''} h-[78px] mb-1.5">
+        <div class="hand-card-title font-serif-jp font-black text-[12.5px] leading-snug mb-1.5 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
+        <div class="art-frame hand-card-art ${card.type === 'UR' ? 'ur-frame' : ''} h-[78px] mb-1.5">
           ${getCardArt(card.id)}
         </div>
-        <p class="text-[10.5px] leading-snug ${card.type === 'UR' ? 'text-[#f2e7ca]' : 'text-[#3a3329]'}">${card.text}</p>
+        <p class="hand-card-text text-[10.5px] leading-snug ${card.type === 'UR' ? 'text-[#f2e7ca]' : 'text-[#3a3329]'}">${card.text}</p>
       </div>
-      <p class="text-[9px] italic mt-1.5 pt-1 border-t ${card.type === 'UR' ? 'border-[#c9a24b]/35 text-[#d7be7a]' : 'border-[#b5985b]/35 text-[#6b604e]'} leading-tight">
+      <p class="hand-card-flavor text-[9px] italic mt-1.5 pt-1 border-t ${card.type === 'UR' ? 'border-[#c9a24b]/35 text-[#d7be7a]' : 'border-[#b5985b]/35 text-[#6b604e]'} leading-tight">
         ${card.flavor}
       </p>
     `;
@@ -201,24 +203,98 @@ function render() {
   }
 }
 
+// モバイルメニュー開閉の単一ヘルパ（.is-open と aria-expanded を常に同期）
+function setHeaderMenuOpen(open) {
+  const menu = document.getElementById('headerMenu');
+  const btn = document.getElementById('mobileMenuBtn');
+  const next = Boolean(open);
+  if (menu) menu.classList.toggle('is-open', next);
+  if (btn) btn.setAttribute('aria-expanded', String(next));
+}
+
+function openLogModal() {
+  const dialog = document.getElementById('logModal');
+  const list = document.getElementById('logModalList');
+  if (!dialog || !list || !state) return;
+  list.innerHTML = '';
+  state.logs.forEach(entry => {
+    const p = document.createElement('p');
+    p.className = 'log-modal-item';
+    p.textContent = `> ${entry}`;
+    list.appendChild(p);
+  });
+  dialog.showModal();
+  list.scrollTop = 0;
+}
+
 // イベント登録
 document.getElementById('endTurnBtn').addEventListener('click', onPlayerEndTurn);
-document.getElementById('restartBtnTop').addEventListener('click', startGame);
+document.getElementById('restartBtnTop').addEventListener('click', () => {
+  setHeaderMenuOpen(false);
+  startGame();
+});
 document.getElementById('rematchBtn').addEventListener('click', startGame);
 
 document.getElementById('rulesBtn').addEventListener('click', () => {
+  setHeaderMenuOpen(false);
   document.getElementById('rulesModal').classList.remove('hidden');
 });
 document.getElementById('closeRulesBtn').addEventListener('click', () => {
   document.getElementById('rulesModal').classList.add('hidden');
 });
 
+const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+if (mobileMenuBtn) {
+  mobileMenuBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const menu = document.getElementById('headerMenu');
+    setHeaderMenuOpen(!(menu && menu.classList.contains('is-open')));
+  });
+}
+
+document.addEventListener('click', (event) => {
+  const menu = document.getElementById('headerMenu');
+  if (!menu || !menu.classList.contains('is-open')) return;
+  if (menu.contains(event.target) || (mobileMenuBtn && mobileMenuBtn.contains(event.target))) return;
+  setHeaderMenuOpen(false);
+});
+
+const logModalBtn = document.getElementById('logModalBtn');
+if (logModalBtn) {
+  logModalBtn.addEventListener('click', openLogModal);
+}
+
+// closedby="any" 未対応ブラウザ向けライトディスミス（ポインタ押下・解放とも矩形外）
+const logModalEl = document.getElementById('logModal');
+if (logModalEl && typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+  let downOutside = false;
+  const isOutside = (event) => {
+    const rect = logModalEl.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  };
+  logModalEl.addEventListener('pointerdown', (event) => {
+    downOutside = event.target === logModalEl && isOutside(event);
+  });
+  logModalEl.addEventListener('pointerup', (event) => {
+    if (downOutside && event.target === logModalEl && isOutside(event)) logModalEl.close();
+    downOutside = false;
+  });
+}
+
 document.getElementById('zoomModal').addEventListener('click', () => {
   document.getElementById('zoomModal').classList.add('hidden');
 });
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('zoomModal').classList.add('hidden')});
-document.getElementById('opponentBtnTop').addEventListener('click', () => openOpponentDialog());
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('zoomModal').classList.add('hidden');
+    setHeaderMenuOpen(false);
+  }
+});
+document.getElementById('opponentBtnTop').addEventListener('click', () => {
+  setHeaderMenuOpen(false);
+  openOpponentDialog();
+});
 document.getElementById('opponentBtnResult').addEventListener('click', () => openOpponentDialog());
 
 // 起動処理が用意できていれば任せ、なければ従来どおり自分で始める
