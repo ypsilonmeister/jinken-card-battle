@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>人権カードバトル（改訂版）</title>
   <!-- Tailwind CSS -->
   <link rel="stylesheet" href="css/tailwind.css" />
@@ -215,70 +215,73 @@
   <div id="app" class="min-h-screen flex flex-col max-w-6xl mx-auto px-3 sm:px-5 py-3 gap-2.5">
 
     <!-- ヘッダーバー -->
-    <header class="flex flex-wrap items-center justify-between gap-2 border-b border-[#c9a24b]/30 pb-2">
-      <div class="flex items-center gap-2.5">
-        <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#9e2a2b] border border-[#e0b860] text-sm font-serif-jp font-black shadow">⚖</span>
-        <div>
-          <h1 class="font-serif-jp text-lg sm:text-xl font-black tracking-wide text-[#f0d890]">人権カードバトル <span class="text-xs font-normal text-[#c9a24b]/80">改訂版</span></h1>
-          <p class="text-[11px] text-[#c9c0ad]">奪えば勝てる。ただし、奪いすぎると自分が終わる。</p>
+    <header class="app-header flex flex-wrap items-center justify-between gap-2 border-b border-[#c9a24b]/30 pb-2">
+      <div class="header-brand flex items-center gap-2.5 min-w-0">
+        <span class="header-emblem inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#9e2a2b] border border-[#e0b860] text-sm font-serif-jp font-black shadow shrink-0">⚖</span>
+        <div class="header-title-wrap min-w-0">
+          <h1 class="header-title font-serif-jp text-lg sm:text-xl font-black tracking-wide text-[#f0d890]">人権カードバトル <span class="header-edition text-xs font-normal text-[#c9a24b]/80">改訂版</span></h1>
+          <p class="header-tagline text-[11px] text-[#c9c0ad]">奪えば勝てる。ただし、奪いすぎると自分が終わる。</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-end gap-2">
+      <div class="header-actions flex flex-wrap items-center justify-end gap-2">
         <span id="turnBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-[#1e242d] border border-[#c9a24b]/50 text-[#ebd07f]">
           TURN 1 / あなた
         </span>
-        <button id="rulesBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer">
-          ルール確認
+        <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-expanded="false" aria-controls="headerMenu">
+          メニュー
         </button>
-        <button id="opponentBtnTop" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer">
-          相手を選ぶ
-        </button>
-        <button id="restartBtnTop" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#332022] hover:bg-[#49282b] border border-[#9e2a2b]/70 text-[#f6dada] transition cursor-pointer">
-          やり直し
-        </button>
-        <button type="button" id="soundToggle" class="fx-toggle px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer" aria-label="効果音" aria-pressed="true">
-          音 ON
-        </button>
-        <button type="button" id="motionToggle" class="fx-toggle px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer" aria-label="動きを抑える" aria-pressed="false">
-          動き 通常
-        </button>
+        <div id="headerMenu" class="header-menu flex flex-wrap items-center justify-end gap-2">
+          <p class="header-menu-tagline">奪えば勝てる。ただし、奪いすぎると自分が終わる。</p>
+          <button id="rulesBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer">
+            ルール確認
+          </button>
+          <button id="opponentBtnTop" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer">
+            相手を選ぶ
+          </button>
+          <button id="restartBtnTop" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#332022] hover:bg-[#49282b] border border-[#9e2a2b]/70 text-[#f6dada] transition cursor-pointer">
+            やり直し
+          </button>
+          <button type="button" id="soundToggle" class="fx-toggle px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer" aria-label="効果音" aria-pressed="true">
+            音 ON
+          </button>
+          <button type="button" id="motionToggle" class="fx-toggle px-3 py-1.5 rounded-lg text-xs font-bold bg-[#242b36] hover:bg-[#2f3847] border border-[#c9a24b]/40 text-[#f6f1e3] transition cursor-pointer" aria-label="動きを抑える" aria-pressed="false">
+            動き 通常
+          </button>
+        </div>
       </div>
     </header>
 
     <!-- CPUステータス & フィールド -->
-    <section class="rounded-xl bg-[#11151b]/75 border border-[#c9a24b]/25 p-2.5 sm:p-3 flex flex-col gap-2">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="opponent-face"><img id="cpuPortrait" src="assets/characters/standard.svg" alt="" /></div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span id="cpuName" class="font-serif-jp font-bold text-sm text-[#f6f1e3]">ミンナ</span>
-              <span id="cpuTitle" class="text-[10px] text-[#c9c0ad]">総合窓口（標準）</span>
-              <span id="cpuShieldBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9e2a2b]/80 border border-[#f0a5a5]/60 text-white">公共の福祉 待機中</span>
-              <span id="cpuSilenceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3b4658] border border-[#8da1be]/60 text-[#d8e3f5]">黙秘中 (-1)</span>
-            </div>
-            <div class="flex items-center gap-3 text-xs text-[#c9c0ad] mt-0.5">
-              <span>手札: <strong id="cpuHandCount" class="text-[#ebd07f]">5</strong></span>
-              <span>山札: <strong id="cpuDeckCount" class="text-[#ebd07f]">15</strong></span>
-              <span>世論: <strong id="cpuMana" class="text-[#ebd07f]">1/1</strong></span>
-            </div>
-          </div>
+    <section class="panel-section cpu-panel rounded-xl bg-[#11151b]/75 border border-[#c9a24b]/25 p-2.5 sm:p-3 flex flex-col gap-2">
+      <div class="combatant-status">
+        <div class="opponent-face combatant-portrait"><img id="cpuPortrait" src="assets/characters/standard.svg" alt="" /></div>
+        <div class="combatant-heading">
+          <span id="cpuName" class="font-serif-jp font-bold text-sm text-[#f6f1e3]">ミンナ</span>
+          <span id="cpuTitle" class="text-[10px] text-[#c9c0ad]">総合窓口（標準）</span>
         </div>
-
-        <div class="flex items-center gap-4">
+        <div class="combatant-badges">
+          <span id="cpuShieldBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9e2a2b]/80 border border-[#f0a5a5]/60 text-white">公共の福祉 待機中</span>
+          <span id="cpuSilenceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3b4658] border border-[#8da1be]/60 text-[#d8e3f5]">黙秘中 (-1)</span>
+        </div>
+        <div class="combatant-resources flex items-center gap-3 text-xs text-[#c9c0ad] mt-0.5">
+          <span>手札: <strong id="cpuHandCount" class="text-[#ebd07f]">5</strong></span>
+          <span>山札: <strong id="cpuDeckCount" class="text-[#ebd07f]">15</strong></span>
+          <span>世論: <strong id="cpuMana" class="text-[#ebd07f]">1/1</strong></span>
+        </div>
+        <div class="combatant-meters flex items-center gap-4">
           <!-- CPU 信頼カウンター -->
-          <div class="flex flex-col items-end">
-            <span class="text-[10px] text-[#c9c0ad] mb-0.5">信頼カウンター</span>
+          <div class="combatant-trust flex flex-col items-end">
+            <span class="combatant-trust-label text-[10px] text-[#c9c0ad] mb-0.5">信頼カウンター</span>
             <div id="cpuTrustChips" class="flex items-center gap-1"></div>
           </div>
           <!-- CPU 尊厳(HP) -->
-          <div class="w-28 sm:w-36">
-            <div class="flex justify-between text-xs mb-0.5">
+          <div class="combatant-hp w-28 sm:w-36">
+            <div class="combatant-hp-row flex justify-between text-xs mb-0.5">
               <span class="text-[#e3a3a3] font-bold">尊厳</span>
               <span id="cpuHpText" class="font-bold text-[#f6f1e3]">10 / 10</span>
             </div>
-            <div class="h-2.5 rounded-full bg-[#2a2224] overflow-hidden border border-[#9e2a2b]/50">
+            <div class="combatant-hp-track h-2.5 rounded-full bg-[#2a2224] overflow-hidden border border-[#9e2a2b]/50">
               <div id="cpuHpBar" class="h-full bg-gradient-to-r from-[#9e2a2b] to-[#d9534f] transition-all duration-300" style="width: 100%"></div>
             </div>
           </div>
@@ -291,29 +294,32 @@
       </div>
 
       <!-- CPU フィールド -->
-      <div class="rounded-lg bg-[#0d1015]/75 border border-[#c9a24b]/25 px-2.5 py-2">
-        <div class="flex items-center justify-between mb-1 px-0.5">
+      <div class="field-box rounded-lg bg-[#0d1015]/75 border border-[#c9a24b]/25 px-2.5 py-2">
+        <div class="field-box-head flex items-center justify-between mb-1 px-0.5">
           <span class="font-serif-jp text-[10px] tracking-widest text-[#c9a24b]/75">CPU場 — 権利・永続 / 契約スロット</span>
-          <span class="text-[10px] text-[#8d8575]">クリックで拡大表示</span>
+          <span class="field-box-hint text-[10px] text-[#8d8575]">クリックで拡大表示</span>
         </div>
-        <div class="field-zone-wrap hand-scroll" id="cpuField">
+        <div class="field-zone-wrap hand-scroll" id="cpuField" tabindex="0" role="region" aria-label="CPUの場">
           <!-- JSでスロット＆カード描画 -->
         </div>
       </div>
     </section>
 
     <!-- 中央バトルログ / アクションバナー -->
-    <section class="rounded-xl bg-[#1a1f28]/90 border border-[#c9a24b]/40 px-3 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-inner">
-      <div class="flex-1 min-w-0">
+    <section class="battle-bar rounded-xl bg-[#1a1f28]/90 border border-[#c9a24b]/40 px-3 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-inner">
+      <div class="battle-bar-main flex-1 min-w-0">
         <div id="actionBanner" class="font-serif-jp text-sm sm:text-base font-bold text-[#f6e3a8] truncate">
           試合開始！ あなたのターンです。世論を消費してカードを出してください。
         </div>
-        <div id="battleLog" class="text-[11px] text-[#c3baa8] mt-0.5 max-h-10 overflow-y-auto leading-tight">
-          &gt; 双方とも尊厳10、信頼カウンター3、手札5枚でスタート。
+        <div class="battle-log-row">
+          <div id="battleLog" class="text-[11px] text-[#c3baa8] mt-0.5 max-h-10 overflow-y-auto leading-tight">
+            &gt; 双方とも尊厳10、信頼カウンター3、手札5枚でスタート。
+          </div>
+          <button type="button" id="logModalBtn" class="log-modal-btn" aria-haspopup="dialog" aria-controls="logModal">履歴</button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="battle-bar-actions flex items-center gap-2 shrink-0">
         <button id="endTurnBtn" class="btn-antique px-5 py-2 rounded-lg font-serif-jp font-bold text-sm cursor-pointer">
           ターン終了
         </button>
@@ -321,48 +327,45 @@
     </section>
 
     <!-- プレイヤー フィールド & ステータス -->
-    <section class="rounded-xl bg-[#11151b]/75 border border-[#c9a24b]/30 p-2.5 sm:p-3 flex flex-col gap-2">
+    <section class="panel-section player-panel rounded-xl bg-[#11151b]/75 border border-[#c9a24b]/30 p-2.5 sm:p-3 flex flex-col gap-2">
       <!-- プレイヤー フィールド -->
-      <div class="rounded-lg bg-[#0d1015]/75 border border-[#c9a24b]/30 px-2.5 py-2">
-        <div class="flex items-center justify-between mb-1 px-0.5">
+      <div class="field-box rounded-lg bg-[#0d1015]/75 border border-[#c9a24b]/30 px-2.5 py-2">
+        <div class="field-box-head flex items-center justify-between mb-1 px-0.5">
           <span class="font-serif-jp text-[10px] tracking-widest text-[#ebd07f]/80">あなた場 — 権利・永続 / 契約スロット</span>
-          <span class="text-[10px] text-[#8d8575]">クリックで拡大表示</span>
+          <span class="field-box-hint text-[10px] text-[#8d8575]">クリックで拡大表示</span>
         </div>
-        <div class="field-zone-wrap hand-scroll" id="playerField">
+        <div class="field-zone-wrap hand-scroll" id="playerField" tabindex="0" role="region" aria-label="あなたの場">
           <!-- JSでスロット＆カード描画 -->
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-full bg-[#1e2c26] border border-[#c9a24b] flex items-center justify-center font-serif-jp font-bold text-[#ebd07f]">民</div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-serif-jp font-bold text-sm text-[#f6f1e3]">あなた（主権者）</span>
-              <span id="playerShieldBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9e2a2b]/85 border border-[#f0a5a5]/60 text-white">公共の福祉 待機中</span>
-              <span id="playerSilenceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3b4658] border border-[#8da1be]/60 text-[#d8e3f5]">黙秘中 (-1)</span>
-            </div>
-            <div class="flex items-center gap-3 text-xs text-[#c9c0ad] mt-0.5">
-              <span>手札: <strong id="playerHandCount" class="text-[#ebd07f]">5</strong></span>
-              <span>山札: <strong id="playerDeckCount" class="text-[#ebd07f]">15</strong></span>
-              <span>世論: <strong id="playerMana" class="text-[#f3d986] text-sm">1/1</strong></span>
-            </div>
-          </div>
+      <div class="combatant-status">
+        <div class="combatant-portrait player-portrait w-9 h-9 rounded-full bg-[#1e2c26] border border-[#c9a24b] flex items-center justify-center font-serif-jp font-bold text-[#ebd07f]">民</div>
+        <div class="combatant-heading">
+          <span class="font-serif-jp font-bold text-sm text-[#f6f1e3]">あなた（主権者）</span>
         </div>
-
-        <div class="flex items-center gap-4">
+        <div class="combatant-badges">
+          <span id="playerShieldBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9e2a2b]/85 border border-[#f0a5a5]/60 text-white">公共の福祉 待機中</span>
+          <span id="playerSilenceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3b4658] border border-[#8da1be]/60 text-[#d8e3f5]">黙秘中 (-1)</span>
+        </div>
+        <div class="combatant-resources flex items-center gap-3 text-xs text-[#c9c0ad] mt-0.5">
+          <span>手札: <strong id="playerHandCount" class="text-[#ebd07f]">5</strong></span>
+          <span>山札: <strong id="playerDeckCount" class="text-[#ebd07f]">15</strong></span>
+          <span>世論: <strong id="playerMana" class="text-[#f3d986] text-sm">1/1</strong></span>
+        </div>
+        <div class="combatant-meters flex items-center gap-4">
           <!-- プレイヤー 信頼カウンター -->
-          <div class="flex flex-col items-end">
-            <span class="text-[10px] text-[#c9c0ad] mb-0.5">信頼カウンター</span>
+          <div class="combatant-trust flex flex-col items-end">
+            <span class="combatant-trust-label text-[10px] text-[#c9c0ad] mb-0.5">信頼カウンター</span>
             <div id="playerTrustChips" class="flex items-center gap-1"></div>
           </div>
           <!-- プレイヤー 尊厳(HP) -->
-          <div class="w-28 sm:w-36">
-            <div class="flex justify-between text-xs mb-0.5">
+          <div class="combatant-hp w-28 sm:w-36">
+            <div class="combatant-hp-row flex justify-between text-xs mb-0.5">
               <span class="text-[#ebd07f] font-bold">尊厳</span>
               <span id="playerHpText" class="font-bold text-[#f6f1e3]">10 / 10</span>
             </div>
-            <div class="h-2.5 rounded-full bg-[#2a271f] overflow-hidden border border-[#c9a24b]/60">
+            <div class="combatant-hp-track h-2.5 rounded-full bg-[#2a271f] overflow-hidden border border-[#c9a24b]/60">
               <div id="playerHpBar" class="h-full bg-gradient-to-r from-[#b08935] to-[#ebd07f] transition-all duration-300" style="width: 100%"></div>
             </div>
           </div>
@@ -371,12 +374,12 @@
     </section>
 
     <!-- プレイヤー 手札エリア -->
-    <section class="flex-1 flex flex-col justify-end pb-1">
-      <div class="flex items-center justify-between text-[11px] text-[#c9c0ad] mb-1 px-1">
-        <span>あなたの手札（選んで効果を確認）</span>
+    <section class="hand-section flex-1 flex flex-col justify-end pb-1">
+      <div class="hand-header flex items-center justify-between text-[11px] text-[#c9c0ad] mb-1 px-1">
+        <span>あなたの手札<span class="hand-label-sub">（選んで効果を確認）</span></span>
         <span id="handHint" class="text-[#ebd07f]"></span>
       </div>
-      <div id="playerHand" class="hand-scroll flex items-stretch gap-2.5 overflow-x-auto pb-2 pt-2 px-1 min-h-[210px]">
+      <div id="playerHand" class="hand-scroll flex items-stretch gap-2.5 overflow-x-auto pb-2 pt-2 px-1 min-h-[210px]" tabindex="0" role="region" aria-label="あなたの手札">
         <!-- JSでカードを描画 -->
       </div>
     </section>
@@ -435,6 +438,17 @@
     </div>
     <form method="dialog" class="opponent-foot">
       <button id="closeOpponentBtn">閉じる</button>
+    </form>
+  </dialog>
+
+  <!-- バトルログ全件モーダル -->
+  <dialog id="logModal" aria-labelledby="logModalTitle" closedby="any">
+    <div class="log-modal-head">
+      <h2 id="logModalTitle" class="font-serif-jp">バトルログ</h2>
+    </div>
+    <div id="logModalList" class="log-modal-list"></div>
+    <form method="dialog" class="log-modal-foot">
+      <button id="closeLogBtn" type="submit" autofocus>閉じる</button>
     </form>
   </dialog>
 

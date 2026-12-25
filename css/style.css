@@ -167,3 +167,481 @@ html[data-motion="reduced"] .trust-chip.lost{transform:none}
   html:not([data-motion]) .btn-antique:active:not(:disabled),
   html:not([data-motion]) .trust-chip.lost{transform:none}
 }
+
+/* ===== モーダルのスクロール連鎖防止 ===== */
+dialog:modal{overscroll-behavior:contain}
+dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
+
+/* ===== バトルログ全件モーダル ===== */
+#logModal:not([open]){display:none}
+#logModal[open]{
+  display:flex;
+  flex-direction:column;
+  width:min(440px,calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100vh - 32px);
+  max-height:calc(100dvh - 32px);
+  margin:auto;
+  padding:0;
+  border:2px solid #c9a24b;
+  border-radius:16px;
+  background:#1b2028;
+  color:#f6f1e3;
+}
+#logModal::backdrop{background:rgba(0,0,0,.78)}
+.log-modal-head{padding:12px 14px 8px;border-bottom:1px solid rgba(201,162,75,.3);text-align:center}
+.log-modal-head h2{margin:0;font-size:16px;font-weight:900;color:#ebd07f}
+.log-modal-list{padding:10px 14px;overflow-y:auto;font-size:13px;line-height:1.5;min-height:0}
+.log-modal-item{margin:0 0 6px;padding:0;color:#e0d6c2}
+.log-modal-item:last-child{margin-bottom:0}
+.log-modal-foot{margin:0;padding:8px 12px 12px;border-top:1px solid rgba(201,162,75,.3)}
+.log-modal-foot button{width:100%;min-height:44px;border-radius:9px;font-weight:bold;background:#e9c879;color:#261e14;cursor:pointer}
+.log-modal-foot button:focus-visible{outline:3px solid gold}
+
+/* ===== PC幅（>= 640px）のレイアウト維持 ===== */
+@media (min-width:640px){
+  .mobile-menu-btn,
+  .header-menu-tagline,
+  .log-modal-btn{display:none}
+
+  .combatant-status{
+    display:grid;
+    grid-template-columns:auto auto auto 1fr;
+    grid-template-rows:auto auto;
+    grid-template-areas:
+      "portrait heading badges meters"
+      "portrait resources resources meters";
+    align-items:center;
+    column-gap:0.625rem;
+    row-gap:0.125rem;
+  }
+  .combatant-portrait{grid-area:portrait}
+  .combatant-heading{grid-area:heading;display:flex;align-items:center;gap:0.5rem}
+  .combatant-badges{grid-area:badges;display:flex;align-items:center;gap:0.5rem}
+  .combatant-resources{grid-area:resources;margin-top:0}
+  .combatant-meters{grid-area:meters;justify-self:end}
+}
+
+/* ===== ホバー不可端末ではカード浮き上がりを抑止 ===== */
+@media (hover:none){
+  .hr-card.playable:hover,
+  .field-card:hover{
+    transform:none;
+    box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.6);
+    z-index:auto;
+  }
+  .field-card:hover{
+    box-shadow:0 5px 12px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.5);
+  }
+}
+
+/* ===== スマホ縦画面（< 640px）非スクロールレイアウト（Issue #29） ===== */
+@media (max-width:639.98px){
+  body{
+    min-height:100vh;
+    min-height:100dvh;
+  }
+
+  #app{
+    height:100vh;
+    height:100dvh;
+    min-height:0;
+    padding:max(6px,env(safe-area-inset-top)) 8px max(6px,env(safe-area-inset-bottom));
+    gap:6px;
+  }
+
+  /* 1. ヘッダー */
+  .app-header{
+    flex-wrap:nowrap;
+    gap:6px;
+    padding-bottom:4px;
+    flex-shrink:0;
+  }
+  .header-brand{gap:5px}
+  .header-emblem{width:22px;height:22px;font-size:11px}
+  .header-title{
+    font-size:13px;
+    line-height:1.2;
+    letter-spacing:0;
+    white-space:nowrap;
+  }
+  .header-edition{font-size:9px;letter-spacing:0}
+  .header-tagline{display:none}
+  .header-actions{
+    flex-wrap:nowrap;
+    gap:5px;
+    flex-shrink:0;
+  }
+  #turnBadge{
+    font-size:10px;
+    line-height:1.2;
+    padding:2px 7px;
+    white-space:nowrap;
+  }
+  .mobile-menu-btn{
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:30px;
+    padding:4px 8px;
+    border-radius:8px;
+    border:1px solid rgba(201,162,75,.55);
+    background:#242b36;
+    color:#f6f1e3;
+    font-size:11px;
+    font-weight:700;
+    line-height:1.2;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+  .mobile-menu-btn::after{
+    content:"";
+    position:absolute;
+    top:-7px;
+    bottom:-7px;
+    left:-4px;
+    right:-4px;
+  }
+  .mobile-menu-btn:focus-visible{outline:2px solid gold;outline-offset:2px}
+  .header-menu{display:none}
+  .header-menu.is-open{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:6px;
+    position:fixed;
+    top:calc(42px + env(safe-area-inset-top));
+    right:8px;
+    z-index:48;
+    width:min(260px,calc(100vw - 16px));
+    padding:10px;
+    border-radius:12px;
+    border:1.5px solid #c9a24b;
+    background:#1b2028;
+    box-shadow:0 12px 28px rgba(0,0,0,.72);
+  }
+  .header-menu-tagline{
+    margin:0;
+    padding-bottom:6px;
+    border-bottom:1px solid rgba(201,162,75,.28);
+    font-size:11px;
+    line-height:1.35;
+    color:#c9c0ad;
+  }
+  .header-menu button{
+    min-height:44px;
+    width:100%;
+    text-align:center;
+    font-size:13px;
+  }
+
+  /* 2. CPU・プレイヤーパネル */
+  .panel-section{
+    padding:6px 7px;
+    gap:4px;
+    flex-shrink:0;
+  }
+  .combatant-status{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-rows:auto auto;
+    grid-template-areas:
+      "portrait heading meters"
+      "resources resources badges";
+    align-items:center;
+    column-gap:6px;
+    row-gap:3px;
+  }
+  .combatant-portrait{grid-area:portrait}
+  .opponent-face{width:36px;height:36px}
+  .player-portrait{width:32px;height:32px;font-size:13px}
+  .combatant-heading{
+    grid-area:heading;
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    line-height:1.15;
+  }
+  #cpuName,
+  .player-panel .combatant-heading > span{
+    font-size:11.5px;
+    line-height:1.15;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  #cpuTitle{
+    font-size:9px;
+    line-height:1.15;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .combatant-meters{
+    grid-area:meters;
+    justify-self:end;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .combatant-trust-label{
+    font-size:8.5px;
+    line-height:1;
+    margin-bottom:2px;
+    white-space:nowrap;
+  }
+  .trust-chip{width:18px;height:18px;font-size:9.5px}
+  #cpuTrustChips,
+  #playerTrustChips{gap:2px}
+  .combatant-hp{width:90px}
+  .combatant-hp-row{font-size:10px;line-height:1.15;margin-bottom:2px}
+  .combatant-hp-track{height:7px}
+  .combatant-resources{
+    grid-area:resources;
+    margin-top:0;
+    gap:6px;
+    font-size:10px;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  #playerMana{font-size:10.5px}
+  .combatant-badges{
+    grid-area:badges;
+    justify-self:end;
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:3px;
+    white-space:nowrap;
+  }
+  .combatant-badges span{
+    font-size:8.5px;
+    line-height:1.2;
+    padding:1px 5px;
+    white-space:nowrap;
+  }
+
+  /* CPU 信条・台詞 */
+  .opponent-voice{
+    flex-direction:column;
+    align-items:stretch;
+    gap:1px;
+    line-height:1.22;
+  }
+  .opponent-creed{
+    font-size:9.5px;
+    line-height:1.2;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .opponent-line{
+    font-size:10.5px;
+    line-height:1.22;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  /* フィールド */
+  .field-box{padding:4px 5px}
+  .field-box-head{margin-bottom:2px;padding:0 1px;line-height:1.15}
+  .field-box-head > span{font-size:9px;letter-spacing:0.04em;white-space:nowrap}
+  .field-box-hint{font-size:8.5px !important;letter-spacing:0 !important}
+  .field-zone-wrap{
+    padding:2px 0;
+    gap:5px;
+    overscroll-behavior-x:contain;
+  }
+  .field-slot{flex:0 0 82px;height:84px;border-radius:8px}
+  .field-slot-label{font-size:8.5px;letter-spacing:0.04em;padding:0 3px}
+  .field-card{padding:3px;border-radius:7px;overflow:hidden;justify-content:flex-start}
+  .field-card:hover{transform:none}
+  .field-card-head{display:flex;align-items:center;justify-content:space-between;gap:2px;height:15px;flex-shrink:0}
+  .field-card-cost{width:15px;height:15px;font-size:9px;line-height:1}
+  .field-card-meta{font-size:8.5px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .field-card-overwork{color:#9e2a2b;font-weight:700}
+  .field-card-type{color:#554c3d}
+  .field-card-art{height:32px;margin:2px 0;border-width:1px;border-radius:4px;flex-shrink:0}
+  .field-card-name{
+    font-size:9px;
+    line-height:1.15;
+    color:#1e1b18;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    text-align:center;
+    word-break:break-word;
+  }
+
+  /* 3. 中央バー */
+  .battle-bar{
+    flex-direction:row;
+    align-items:center;
+    padding:5px 7px;
+    gap:8px;
+    flex-shrink:0;
+  }
+  .battle-bar-main{display:flex;flex-direction:column;gap:2px}
+  #actionBanner{font-size:11.5px;line-height:1.25}
+  .battle-log-row{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    min-width:0;
+  }
+  #battleLog{
+    flex:1;
+    min-width:0;
+    margin-top:0;
+    font-size:9.5px;
+    line-height:1.25;
+    max-height:2.5em;
+    overflow-y:auto;
+  }
+  .log-modal-btn{
+    position:relative;
+    flex-shrink:0;
+    padding:2px 6px;
+    min-height:22px;
+    border-radius:6px;
+    border:1px solid rgba(201,162,75,.5);
+    background:#242b36;
+    color:#ebd07f;
+    font-size:9.5px;
+    font-weight:700;
+    line-height:1.1;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+  .log-modal-btn::after{
+    content:"";
+    position:absolute;
+    top:-11px;
+    bottom:-11px;
+    left:-4px;
+    right:-4px;
+  }
+  .log-modal-btn:focus-visible{outline:2px solid gold;outline-offset:2px}
+  #endTurnBtn{
+    min-height:44px;
+    padding:0 12px;
+    font-size:12.5px;
+    line-height:1.1;
+    white-space:nowrap;
+  }
+
+  /* 5. 手札エリア */
+  .hand-section{
+    flex:1 1 0%;
+    min-height:0;
+    justify-content:flex-start;
+    padding-bottom:0;
+  }
+  .hand-header{
+    font-size:9.5px;
+    line-height:1.25;
+    gap:6px;
+    margin-bottom:2px;
+    padding:0 2px;
+    flex-wrap:nowrap;
+    flex-shrink:0;
+  }
+  .hand-header > span:first-child{white-space:nowrap;flex-shrink:0}
+  .hand-label-sub{display:none}
+  #handHint{
+    min-width:0;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    text-align:right;
+  }
+  #playerHand{
+    flex:1 1 0%;
+    min-height:0;
+    align-items:flex-start;
+    padding:3px 2px 4px;
+    gap:7px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    overscroll-behavior-x:contain;
+  }
+  #playerHand .hr-card{
+    width:148px;
+    padding:7px;
+    border-radius:10px;
+  }
+  #playerHand .hr-card.playable:hover{transform:none}
+  #playerHand .hand-card-top{margin-bottom:3px;align-items:center}
+  #playerHand .hand-card-type{font-size:9px;line-height:1.1;padding:1px 5px}
+  #playerHand .hand-card-cost{width:20px;height:20px;font-size:11px;line-height:1}
+  #playerHand .hand-card-title{
+    font-size:10.5px;
+    line-height:1.2;
+    margin-bottom:4px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  #playerHand .hand-card-art{height:56px;margin-bottom:4px}
+  #playerHand .hand-card-text{font-size:9.5px;line-height:1.25}
+  #playerHand .hand-card-flavor{
+    font-size:8.5px;
+    line-height:1.2;
+    margin-top:4px;
+    padding-top:3px;
+  }
+
+  /* カード拡大・発動モーダル */
+  #zoomModal{padding:10px}
+  #zoomCardMount{max-width:300px}
+  #zoomCardMount .hr-card{padding:12px}
+  #zoomCardMount .art-frame{height:112px;margin-bottom:8px}
+  #zoomCardMount .hr-card > div:first-child{margin-bottom:6px}
+  #zoomCardMount .hr-card > div:nth-child(2){font-size:16px;margin-bottom:6px}
+  #zoomCardMount .hr-card > p:first-of-type{font-size:12.5px;line-height:1.45}
+  #zoomCardMount .hr-card > p:last-of-type{font-size:10.5px;margin-top:8px;padding-top:6px;line-height:1.3}
+  #zoomCardMount .hr-card > div:last-child{margin-top:6px}
+  #decision{padding:10px;margin-top:8px;font-size:12.5px;line-height:1.35}
+  #decision button{min-height:44px;margin-top:8px;padding:10px;font-size:14px}
+}
+
+/* ===== 短身スマホ縦画面（360×740 下限など、高さ <= 780px） ===== */
+@media (max-width:639.98px) and (max-height:780px){
+  #app{
+    padding:max(4px,env(safe-area-inset-top)) 6px max(4px,env(safe-area-inset-bottom));
+    gap:4px;
+  }
+  .app-header{padding-bottom:3px}
+  .panel-section{padding:5px 6px;gap:3px}
+  .opponent-face{width:32px;height:32px}
+  .player-portrait{width:28px;height:28px;font-size:12px}
+  .combatant-status{row-gap:2px}
+  .opponent-creed{font-size:9px;line-height:1.15}
+  .opponent-line{font-size:10px;line-height:1.18}
+  .field-box{padding:3px 5px}
+  .field-box-head{margin-bottom:1px}
+  .field-zone-wrap{gap:4px;padding:2px 0}
+  .field-slot{flex:0 0 74px;height:76px}
+  .field-card{padding:2px 3px;border-width:1.5px}
+  .field-card-head{height:14px}
+  .field-card-cost{width:14px;height:14px;font-size:8.5px}
+  .field-card-meta{font-size:8px}
+  .field-card-art{height:26px;margin:2px 0}
+  .field-card-name{font-size:8.5px;line-height:1.12}
+  .battle-bar{padding:4px 6px;gap:6px}
+  #actionBanner{font-size:11px;line-height:1.2}
+  #battleLog{font-size:9px;line-height:1.2;max-height:2.4em}
+  #playerHand{padding:2px 2px 4px;gap:6px}
+  #playerHand .hr-card{width:144px;padding:6px}
+  #playerHand .hand-card-top{margin-bottom:2px}
+  #playerHand .hand-card-cost{width:18px;height:18px;font-size:10px}
+  #playerHand .hand-card-title{font-size:10px;line-height:1.2;margin-bottom:3px}
+  #playerHand .hand-card-art{height:46px;margin-bottom:3px}
+  #playerHand .hand-card-text{font-size:9px;line-height:1.22}
+  #playerHand .hand-card-flavor{font-size:8px;line-height:1.18;margin-top:3px;padding-top:2px}
+  #zoomCardMount .art-frame{height:92px;margin-bottom:6px}
+  #zoomCardMount .hr-card{padding:10px}
+}
