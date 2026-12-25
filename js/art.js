@@ -209,6 +209,11 @@ function openCardZoom(card) {
         if(!deck)empty++;
         else{deck--;if(hand>=8)hoard++;else hand++;}
       }
+      if(id==='senkyo'){
+        // 世論+1はドローの後に付く。ドローで信頼が尽きる時は付かない。
+        const alive=empty+hoard<p.trust, after=alive?Math.min(JinkenRules.MAX_MANA,p.mana+1):p.mana;
+        msg='世論 '+p.mana+' → '+after+(after>p.mana?'（選挙権の効果で+1）':alive?'（上限'+JinkenRules.MAX_MANA+'）':'')+(empty?'':' ／ 1枚引く');
+      }
       if(empty)msg+=' ／ 山札不足で信頼 −'+empty;
       if(hoard)msg+=' ／ 抱え込みで信頼 −'+hoard;
       if(empty+hoard>=p.trust)msg+='。即敗北します。';

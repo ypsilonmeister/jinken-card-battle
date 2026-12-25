@@ -196,7 +196,7 @@ function render() {
     hintEl.textContent = `抱え込み注意：このまま終えると次のドローで${state.player.trust <= 1 ? '即敗北' : '信頼 −1'}`;
   } else if (state.player.hp <= 2 && !state.player.usedUmaregu) {
     hintEl.textContent = '《生具別尊》降臨条件を満たしています';
-  } else if (state.player.hp <= 5) {
+  } else if (state.active === 'player' && !state.gameOver && state.player.hand.some(card => card.id === 'iken' && canPlayCard('player', card))) {
     hintEl.textContent = '《違憲立法審査権》が発動可能です';
   } else {
     hintEl.textContent = '';
