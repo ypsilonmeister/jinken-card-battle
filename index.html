@@ -7,8 +7,10 @@
   <!-- Tailwind CSS -->
   <link rel="stylesheet" href="css/tailwind.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <script defer src="engine/engine.js"></script>
   <script defer src="js/art.js"></script>
   <script defer src="js/cards.js"></script>
+  <script defer src="js/rules.js"></script>
   <script defer src="js/characters.js"></script>
   <!-- 演出。読み込めなくても対戦は始める -->
   <script defer src="js/sound.js" data-optional></script>
@@ -26,7 +28,7 @@
       <p class="loading-copy font-serif-jp">奪えば勝てる。ただし、奪いすぎると自分が終わる。</p>
       <div class="loading-cards" aria-hidden="true"><span></span><span></span><span></span></div>
       <label for="loadingProgress">読み込み状況</label>
-      <progress id="loadingProgress" max="9" value="0"></progress>
+      <progress id="loadingProgress" max="11" value="0"></progress>
       <p id="loadingStatus" role="status">読み込んでいます…</p>
       <button id="loadingSkip" type="button" class="btn-antique font-serif-jp">スキップして対戦へ</button>
       <button id="loadingReload" type="button" class="btn-antique font-serif-jp" hidden>再読み込み</button>

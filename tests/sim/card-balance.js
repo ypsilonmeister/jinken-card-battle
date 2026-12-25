@@ -15,7 +15,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { Worker, isMainThread, parentPort, workerData } = require('node:worker_threads');
 
-const JS_DIR = path.join(__dirname, '..', '..', 'js');
+const ROOT_DIR = path.join(__dirname, '..', '..');
+const ENGINE_FILE = path.join(ROOT_DIR, 'engine', 'engine.js');
+const JS_DIR = path.join(ROOT_DIR, 'js');
 const MAX_TURNS = 500;
 const other = (key) => (key === 'player' ? 'cpu' : 'player');
 
@@ -38,18 +40,38 @@ function patch(source, pairs) {
   return source;
 }
 
-const GAME_PATCH = [
-  ["if (card.id === 'umaregu' && (side.hp > 2 ||", "if (card.id === 'umaregu' && (side.hp > V.umHp ||"],
-  ['side.hp = 10;', `side.hp = Math.max(side.hp, V.umHeal);
-      if (V.umTrust) { side.trust -= V.umTrust; onTrust(sideKey, 'umaregu'); if (checkGameOver()) return; }`],
-  ['dealDamage(oppKey, 2, `《生具別尊》`)', 'dealDamage(oppKey, V.umDamage, `《生具別尊》`)'],
-  ['opp.shield=false; opp.trust--;', "opp.shield=false; opp.trust -= V.discTrust; if (V.discTrust) onTrust(oppKey, 'disclosure');"],
-  ['if (opp.trust < opp.maxTrust) {\n      opp.trust++;',
-    'if (V.kokyoRefund && opp.trust < opp.maxTrust) {\n      opp.trust = Math.min(opp.maxTrust, opp.trust + V.kokyoRefund);'],
-  ['    opp.shield = false;\n', `    opp.shield = false;
-    if (V.kokyoDraw && opp.hand.length < 8 && opp.deck.length) drawCard(oppKey);\n`],
-  ['side.hp < 3) {\n    const healed = 3 - side.hp;\n    side.hp = 3;',
-    'side.hp < V.seizonFloor) {\n    const healed = V.seizonFloor - side.hp;\n    side.hp = V.seizonFloor;'],
+const RULES_PATCH = [
+  ['const newHp = Math.max(0, target.resources.hp - finalDmg);\n    if (finalDmg >= 2) h.onShake();\n    if (finalDmg > 0) {\n      h.addLog(`${sourceLabel ? sourceLabel + \'：\' : \'\'}${label}に ${finalDmg} ダメージ！（尊厳 ${newHp}）`);\n    }\n    h.emitFx(\'damage\', { side: target.id, amount: finalDmg, hp: newHp });\n\n    api.setResource(target, \'hp\', newHp);',
+    `const newHp = Math.max(0, target.resources.hp - finalDmg);
+    if (finalDmg >= 2) h.onShake();
+    if (finalDmg > 0) {
+      h.addLog(\`\${sourceLabel ? sourceLabel + '：' : ''}\${label}に \${finalDmg} ダメージ！（尊厳 \${newHp}）\`);
+    }
+    h.emitFx('damage', { side: target.id, amount: finalDmg, hp: newHp });
+    const __beforeHp = target.resources.hp;
+    onBeforeDamage(target.id);
+    api.setResource(target, 'hp', newHp);
+    onAfterDamage(target.id, __beforeHp - target.resources.hp);`],
+  ["const newTrust = opp.resources.trust - 1;\n          api.setResource(opp, 'shield', 0);\n          h.setTrustLossCause('disclosure');\n          h.addLog(actorName + 'が情報公開を請求。相手の防御解除、信頼 −1。');\n          h.emitFx('trust', { side: opp.id, to: newTrust, cause: 'disclosure' });\n          api.addResource(opp, 'trust', -1);",
+    `const newTrust = opp.resources.trust - V.discTrust;
+          api.setResource(opp, 'shield', 0);
+          h.setTrustLossCause('disclosure');
+          h.addLog(actorName + 'が情報公開を請求。相手の防御解除、信頼 −1。');
+          h.emitFx('trust', { side: opp.id, to: newTrust, cause: 'disclosure' });
+          if (V.discTrust) { onTrust(opp.id, 'disclosure'); api.addResource(opp, 'trust', -V.discTrust); }`],
+  ["if (opp.resources.trust < MAX_TRUST) {\n            api.addResource(opp, 'trust', 1);",
+    `if (V.kokyoDraw && opp.zones.hand.length < HAND_LIMIT && opp.zones.deck.length) h.drawCard(api, opp, false);
+          if (V.kokyoRefund && opp.resources.trust < MAX_TRUST) {
+            api.addResource(opp, 'trust', V.kokyoRefund);`],
+  ['const healed = MAX_HP - actor.resources.hp;\n        api.setResource(actor, \'hp\', MAX_HP);',
+    `const targetHp = Math.max(actor.resources.hp, V.umHeal);
+        const healed = targetHp - actor.resources.hp;
+        api.setResource(actor, 'hp', targetHp);
+        if (V.umTrust) { onTrust(actor.id, 'umaregu'); api.addResource(actor, 'trust', -V.umTrust); }`],
+  ['if (hasSeizon && player.resources.hp < 3) {\n      const healed = 3 - player.resources.hp;\n      api.setResource(player, \'hp\', 3);',
+    `if (hasSeizon && player.resources.hp < V.seizonFloor) {
+      const healed = V.seizonFloor - player.resources.hp;
+      api.setResource(player, 'hp', V.seizonFloor);`],
 ];
 // リーサル探索も、同じ数値で読ませる
 const CPU_PATCH = [
@@ -64,16 +86,21 @@ function createEngine(variant) {
   const element = { classList: { add() {}, remove() {}, toggle() {} } };
   const context = vm.createContext({
     V, document: { getElementById: () => element }, render() {}, onTrust() {},
+    onBeforeDamage() {}, onAfterDamage() {},
     setTimeout(fn) { timers.push(fn); },
   });
+  vm.runInContext(fs.readFileSync(ENGINE_FILE, 'utf8'), context, { filename: ENGINE_FILE });
   const load = (name, pairs = []) => vm.runInContext(
     patch(fs.readFileSync(path.join(JS_DIR, name), 'utf8'), pairs), context, { filename: name });
   load('cards.js');
+  load('rules.js', RULES_PATCH);
   load('characters.js');
-  load('game.js', GAME_PATCH);
+  load('game.js');
   load('cpu.js', CPU_PATCH);
   vm.runInContext(`
     CARD_DB.umaregu.cost = V.umCost;
+    CARD_DB.umaregu.playCondition[0].value = V.umHp;
+    CARD_DB.umaregu.effects[1].amount = V.umDamage;
     CARD_DB.kokyo.cost = V.kokyoCost;
     CARD_DB.disclosure.cost = V.discCost;
     CARD_DB.seizon.cost = V.seizonCost;
@@ -120,7 +147,16 @@ function playMatch(engine, configs, seed) {
   g.setRandom(seededRandom(seed));
   timers.length = 0;
 
+  let savedCause = null;
   g.onTrust = (side, cause) => { log.cause[side] = cause; };
+  g.onBeforeDamage = (target) => {
+    savedCause = log.cause[target];
+    log.cause[target] = current ? current.id : 'overwork';
+  };
+  g.onAfterDamage = (target, dealt) => {
+    if (dealt === 0) log.cause[target] = savedCause;
+    if (current) stat(other(target), current.id).damage += dealt;
+  };
   g.drawCard = (side, silent) => {
     const s = g.getState()[side];
     const before = s.hand.length;
@@ -128,16 +164,6 @@ function playMatch(engine, configs, seed) {
     else if (before >= 8) log.cause[side] = 'hoard';
     base.drawCard(side, silent);
     if (s.hand.length > before) stat(side, s.hand[s.hand.length - 1].id).drawn++;
-  };
-  g.dealDamage = (target, amount, label) => {
-    const before = g.getState()[target].hp;
-    const id = current ? current.id : 'overwork';
-    const cause = log.cause[target];
-    log.cause[target] = id; // checkGameOver より前に記録する
-    base.dealDamage(target, amount, label);
-    const dealt = before - g.getState()[target].hp;
-    if (dealt === 0) log.cause[target] = cause;
-    if (current) stat(other(target), id).damage += dealt;
   };
   g.playCard = (side, uid) => {
     const s = g.getState();
@@ -169,7 +195,7 @@ function playMatch(engine, configs, seed) {
 
   // --- 判断。CPUの思考は「自分=state.cpu」で書かれているので、player の番は席を入れ替えて読ませる ---
   const banned = (c) => (configs[acting].ban || []).includes(c.id);
-  g.canPlayCard = (side, card) => base.canPlayCard(side, card) && !(acting && banned(card));
+  g.canPlayCard = (side, card) => base.canPlayCard(acting || side, card) && !(acting && banned(card));
   g.findCpuLethal = () => {
     const me = g.getState().cpu;
     const hand = me.hand;

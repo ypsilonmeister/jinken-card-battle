@@ -28,11 +28,13 @@
 - `index.html` — 画面の骨組み、起動時のローディング画面と対戦の起動処理
 - `css/tailwind.css` — Tailwind CSS（生成済みユーティリティ）
 - `css/style.css` — カスタムスタイル
+- `engine/` — 共通カードバトルエンジン（`card-battle-engine`、git submodule）
 - `js/art.js` — カードアート生成・陣営判定・カード拡大表示
 - `js/cards.js` — カード定義（CARD_DB）とデッキレシピ（DECK_TEMPLATE）
+- `js/rules.js` — 共通エンジン用ルールパック（効果ハンドラ・フック・勝敗判定）
 - `js/characters.js` — 対戦相手の定義（名前・セリフ・判断の数値）
 - `assets/characters/` — 対戦相手の絵（SVG）
-- `js/game.js` — 状態管理・対戦の進行・勝敗判定
+- `js/game.js` — 共通エンジンアダプタ・状態ファサード・UI 連携
 - `js/cpu.js` — CPU の思考（ターンの実行とカード評価）
 - `js/render.js` — 描画とイベント登録・初期化
 - `js/sound.js` — 効果音（Web Audio API で合成。音声ファイルなし）

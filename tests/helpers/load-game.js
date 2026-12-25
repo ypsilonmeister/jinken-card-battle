@@ -1,11 +1,13 @@
 'use strict';
-// js/cards.js と js/game.js を node:vm で読み込み、DOM だけをスタブに置き換える。
+// engine/engine.js・js/cards.js・js/rules.js・js/game.js を node:vm で読み込み、DOM だけをスタブに置き換える。
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
 // GAME_JS_DIR は、壊した複製に対してテストが赤になることを確かめる時に使う。
-const JS_DIR = process.env.GAME_JS_DIR || path.join(__dirname, '..', '..', 'js');
+const ROOT_DIR = path.join(__dirname, '..', '..');
+const ENGINE_FILE = path.join(ROOT_DIR, 'engine', 'engine.js');
+const JS_DIR = process.env.GAME_JS_DIR || path.join(ROOT_DIR, 'js');
 
 // 表示・非表示を調べられるように、クラス名を保持する。
 function stubClassList() {
@@ -47,15 +49,17 @@ function loadGame({ Fx } = {}) {
     ...(Fx && { Fx }),
   });
 
-  for (const file of ['cards.js', 'game.js']) {
+  vm.runInContext(fs.readFileSync(ENGINE_FILE, 'utf8'), context, { filename: ENGINE_FILE });
+  for (const file of ['cards.js', 'rules.js', 'game.js']) {
     const filename = path.join(JS_DIR, file);
     vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
   }
 
   // const・let はコンテキストのプロパティにならないので、式を評価して取り出す。
   const game = vm.runInContext(`({
-    CARD_DB, DECK_TEMPLATE, createCardInstance, startGame,
-    drawCard, dealDamage, checkGameOver, playCard,
+    CARD_DB, DECK_TEMPLATE, JinkenRules, CardBattleEngine, createCardInstance, startGame,
+    drawCard, dealDamage, checkGameOver, playCard, canPlayCard, startTurn, endTurnEffects,
+    onPlayerEndTurn, endCpuTurn, getEngine,
     get state() { return state; },
   })`, context);
   game.element = (id) => context.document.getElementById(id);
