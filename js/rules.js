@@ -198,7 +198,7 @@
         const actor = ctx.actor;
         const actorName = playerLabel(actor);
         h.drawCard(api, actor, false);
-        if (!api.state.over) {
+        if (!api.state.over && actor.resources.trust > 0) {
           api.addResource(actor, 'mana', 1);
         }
         h.addLog(`${actorName}は《選挙権》で1枚ドロー＆世論+1。`);
@@ -224,6 +224,9 @@
       },
 
       contractBreak(api, ctx) {
+        // 《公共の福祉》で信頼が尽きたら即敗北。エンジンは1枚のカードの効果を解決し切ってから
+        // 勝敗を判定するため、ここで止めて《社会契約》→《抵抗権》の変換を起こさない。
+        if (ctx.actor.resources.trust <= 0) return;
         const opp = opponentOf(api, ctx.actor);
         const idx = opp.zones.field.findIndex((c) => c.defId === 'keiyaku');
         if (idx !== -1) {
@@ -284,6 +287,11 @@
       },
     };
 
+    // 信頼が尽きた後のドロー（《学問の自由》2枚目）で、敗因を上書きしない
+    function setLossCause(player, cause) {
+      if (player.resources.trust > 0) h.setTrustLossCause(cause);
+    }
+
     const hooks = {
       onPhaseEnter(api, phase) {
         if (phase.id === 'main') {
@@ -329,7 +337,7 @@
       },
 
       onDeckEmpty(api, player) {
-        h.setTrustLossCause('deckout');
+        setLossCause(player, 'deckout');
         const newTrust = player.resources.trust - 1;
         h.addLog(playerLabel(player) + 'は公約を出し尽くした。信頼 −1。');
         h.emitFx('trust', { side: player.id, to: newTrust, cause: 'depletion' });
@@ -340,13 +348,13 @@
       },
 
       onHandOverflow(api, player) {
-        if (!api.state.over) {
+        if (!api.state.over && player.resources.trust > 0) {
           api.applyEffect(
             { op: 'card.move', from: 'hand', to: 'discard', target: 'self', which: 'last', amount: 1 },
             player
           );
         }
-        h.setTrustLossCause('hoard');
+        setLossCause(player, 'hoard');
         const newTrust = player.resources.trust - 1;
         h.addLog(playerLabel(player) + 'は公約を抱え込みすぎた。1枚破棄、信頼 −1。');
         h.emitFx('trust', { side: player.id, to: newTrust, cause: 'hoard' });

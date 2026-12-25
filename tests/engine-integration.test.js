@@ -136,6 +136,42 @@ describe('共通エンジン統合（ヘッドレス）', () => {
   });
 });
 
+describe('信頼が尽きた後は、同じカードの残りの処理で盤面を動かさない', () => {
+  function newGame() {
+    const { CARD_DB, DECK_TEMPLATE } = loadCardData();
+    const g = CardBattleEngine.createGame({
+      seed: 1,
+      players: [{ id: 'player' }, { id: 'cpu' }],
+      rules: JinkenRules.buildRules(DECK_TEMPLATE),
+      cardDefs: JinkenRules.buildEngineCardDefs(CARD_DB),
+    });
+    g.start();
+    const p = g.playerById('player');
+    g.setResource(p, 'trust', 1);
+    g.setResource(p, 'mana', 5);
+    while (p.zones.hand.length < 8) g.giveCard('player', 'hyogen', 'hand');
+    return { g, p };
+  }
+
+  test('《学問の自由》2枚目の抱え込みでは、引いた札を捨てない', () => {
+    const { g, p } = newGame();
+    g.giveCard('player', 'hyogen', 'hand');
+    const card = g.giveCard('player', 'gakumon', 'hand');
+    g.playCard('player', card.uid);
+    assert.equal(g.state.winner, 'cpu');
+    assert.equal(p.zones.hand.length, 10); // 使用後9枚。1枚目は破棄、2枚目は残る
+  });
+
+  test('《選挙権》のドローで信頼が尽きたら、世論は増えない', () => {
+    const { g, p } = newGame();
+    g.giveCard('player', 'hyogen', 'hand');
+    const card = g.giveCard('player', 'senkyo', 'hand');
+    g.playCard('player', card.uid);
+    assert.equal(g.state.winner, 'cpu');
+    assert.equal(p.resources.mana, 5);
+  });
+});
+
 describe('アダプタ互換契約と3フェイズ進行', () => {
   test('state ファサードは engine.state と同期し、UID 非衝突・enumerable を満たす', () => {
     const game = newMatch();
