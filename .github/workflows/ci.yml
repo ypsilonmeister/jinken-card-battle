@@ -13,10 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
 
       - name: Required files exist and are not empty
         run: |
-          for f in index.html css/tailwind.css css/style.css js/art.js js/cards.js js/game.js js/cpu.js js/render.js; do
+          for f in index.html css/tailwind.css css/style.css js/art.js js/cards.js js/game.js js/cpu.js js/render.js engine/engine.js js/rules.js; do
             test -s "$f" || { echo "missing or empty: $f"; exit 1; }
           done
 
