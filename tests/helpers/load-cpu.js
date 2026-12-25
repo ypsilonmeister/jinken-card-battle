@@ -1,11 +1,13 @@
 'use strict';
-// js/cards.js・js/characters.js・js/game.js・CPU の思考を node:vm で読み込む。
+// engine/engine.js・js/cards.js・js/rules.js・js/characters.js・js/game.js・CPU の思考を node:vm で読み込む。
 // DOM はスタブに置き換え、setTimeout はキューに積んで呼び出し側が進める。
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const JS_DIR = path.join(__dirname, '..', '..', 'js');
+const ROOT_DIR = path.join(__dirname, '..', '..');
+const ENGINE_FILE = path.join(ROOT_DIR, 'engine', 'engine.js');
+const JS_DIR = path.join(ROOT_DIR, 'js');
 
 function stubElement() {
   return {
@@ -26,7 +28,7 @@ function loadCpu(cpuFile = path.join(JS_DIR, 'cpu.js')) {
     setTimeout(fn) { timers.push(fn); },
   });
 
-  for (const file of [path.join(JS_DIR, 'cards.js'), path.join(JS_DIR, 'characters.js'), path.join(JS_DIR, 'game.js'), path.resolve(cpuFile)]) {
+  for (const file of [ENGINE_FILE, path.join(JS_DIR, 'cards.js'), path.join(JS_DIR, 'rules.js'), path.join(JS_DIR, 'characters.js'), path.join(JS_DIR, 'game.js'), path.resolve(cpuFile)]) {
     vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
   }
 

@@ -45,14 +45,7 @@ function updateCpuLine(card) {
 }
 
 function finishCpuTurn() {
-  endTurnEffects('cpu');
-  if (state.gameOver) return;
-  state.turn += 1;
-  state.active = 'player';
-  state.busy = false;
-  startTurn('player');
-  setBanner(`TURN ${state.turn}：あなたのターンです。`);
-  render();
+  endCpuTurn();
 }
 
 // 次に使うカードを返す。使わないなら null。状態は変更しない。

@@ -1,43 +1,182 @@
-// 人権カードバトル — 状態管理・対戦の進行・勝敗判定
-// Issue #3 で index.html から分割（元の記述順どおり）
+// 人権カードバトル — 共通エンジン（card-battle-engine）アダプタ・状態ファサード・UI 連携
+// Issue #3 で index.html から分割、Issue #30 で共通エンジンへ載せ替え
 
 /**
- * ゲーム状態
+ * ゲーム状態（engine.state へのライブ・ファサード + UI セッション情報）
  */
 let state = null;
-let uidCounter = 1;
+let engine = null;
+let externalUidSeq = 1;
+let trustLossCause = null; // 直近に信頼が減った原因（エピローグの選択に使う）
+let pendingGameOver = null;
+let gameOverShown = false;
+let drawSilent = false;
 // 次に始める対戦の相手（js/characters.js の id）。やり直し・再戦でも保つ。
 let selectedCpuId = 'standard';
 
-function createCardInstance(cardId) {
-  const base = CARD_DB[cardId];
-  return { ...base, uid: uidCounter++, kinroCounter: 0 };
-}
-
-function shuffle(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
+// engine.js のカード実体に表示・判定用プロパティと kinroCounter アクセサを付与する
+// JSON.stringify のスナップショット比較と整合させるため、すべて enumerable: true とする
+function decorateCard(inst) {
+  if (!inst) return inst;
+  const defId = inst.defId || inst.id;
+  const base = CARD_DB[defId];
+  if (!base) return inst;
+  if (!inst.meta) inst.meta = {};
+  if (inst.meta.kinroCounter == null) inst.meta.kinroCounter = 0;
+  for (const key of ['id', 'name', 'cost', 'type', 'isAttack', 'isContract', 'text', 'flavor']) {
+    if (key in base) {
+      Object.defineProperty(inst, key, {
+        value: base[key],
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
+    }
   }
-  return copy;
+  if (!Object.prototype.hasOwnProperty.call(inst, 'kinroCounter')) {
+    Object.defineProperty(inst, 'kinroCounter', {
+      get() { return inst.meta.kinroCounter || 0; },
+      set(v) { inst.meta.kinroCounter = v; },
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  return inst;
 }
 
-function initSide() {
-  return {
-    hp: 10,
-    maxHp: 10,
-    trust: 3,
-    maxTrust: 3,
-    mana: 1,
-    maxMana: 1,
-    deck: shuffle(DECK_TEMPLATE.map(createCardInstance)),
-    hand: [],
-    field: [],
-    shield: false,      // 公共の福祉カウンター待機中
-    silence: false,     // 黙秘権（ダメージ-1）
-    usedUmaregu: false  // 生具別尊は1試合1回
+// engine.js の 'c' + seq と衝突しない別プレフィックスで外部生成カードに UID を採番する
+function createCardInstance(cardId) {
+  if (!CARD_DB[cardId]) throw new Error('unknown card: ' + cardId);
+  return decorateCard({
+    uid: 'ext' + (externalUidSeq++),
+    defId: cardId,
+    meta: { kinroCounter: 0 },
+  });
+}
+
+function createSideFacade(eng, playerId) {
+  const player = eng.playerById(playerId);
+  const side = {};
+  Object.defineProperties(side, {
+    hp: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.resources.hp; },
+      set(v) { eng.setResource(player, 'hp', v); },
+    },
+    maxHp: {
+      enumerable: true,
+      configurable: true,
+      get() { return JinkenRules.MAX_HP; },
+    },
+    trust: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.resources.trust; },
+      set(v) { eng.setResource(player, 'trust', v); },
+    },
+    maxTrust: {
+      enumerable: true,
+      configurable: true,
+      get() { return JinkenRules.MAX_TRUST; },
+    },
+    mana: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.resources.mana; },
+      set(v) { eng.setResource(player, 'mana', v); },
+    },
+    maxMana: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.resources.maxMana; },
+      set(v) { eng.setResource(player, 'maxMana', v); },
+    },
+    shield: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.resources.shield > 0; },
+      set(v) { eng.setResource(player, 'shield', v ? 1 : 0); },
+    },
+    silence: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.states.some((s) => s.id === 'silence'); },
+      set(v) {
+        if (v) {
+          if (!player.states.some((s) => s.id === 'silence')) {
+            eng.applyEffect({ op: 'state.add', state: 'silence', target: 'self' }, player);
+          }
+        } else {
+          eng.applyEffect({ op: 'state.remove', state: 'silence', target: 'self' }, player);
+        }
+      },
+    },
+    usedUmaregu: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.resources.usedUmaregu > 0; },
+      set(v) { eng.setResource(player, 'usedUmaregu', v ? 1 : 0); },
+    },
+    deck: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.zones.deck; },
+      set(v) { player.zones.deck = v; },
+    },
+    hand: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.zones.hand; },
+      set(v) { player.zones.hand = v; },
+    },
+    field: {
+      enumerable: true,
+      configurable: true,
+      get() { return player.zones.field; },
+      set(v) { player.zones.field = v; },
+    },
+  });
+  return side;
+}
+
+function createStateFacade(eng) {
+  const facade = {
+    busy: false,
+    player: createSideFacade(eng, 'player'),
+    cpu: createSideFacade(eng, 'cpu'),
+    cpuCharacterId: selectedCpuId,
+    cpuLine: 'start', // 相手に言わせるセリフの場面名
+    cpuPinchSaid: false,
+    logs: ['双方とも尊厳10、信頼カウンター3、手札5枚でスタート。'],
   };
+  Object.defineProperties(facade, {
+    turn: {
+      enumerable: true,
+      configurable: true,
+      get() { return eng.state.turn; },
+      set(v) { eng.state.turn = v; },
+    },
+    active: {
+      enumerable: true,
+      configurable: true,
+      get() { return eng.state.currentPlayerIndex === 0 ? 'player' : 'cpu'; },
+      set(v) { eng.state.currentPlayerIndex = v === 'cpu' ? 1 : 0; },
+    },
+    gameOver: {
+      enumerable: true,
+      configurable: true,
+      get() { return eng.state.over; },
+      set(v) { eng.state.over = Boolean(v); },
+    },
+    trustLossCause: {
+      enumerable: true,
+      configurable: true,
+      get() { return trustLossCause; },
+      set(v) { trustLossCause = v; },
+    },
+  });
+  return facade;
 }
 
 // 演出への通知。演出がない・失敗した場合も対戦は進む。
@@ -46,27 +185,59 @@ function emitFx(type, detail) {
   try { if (typeof Fx !== 'undefined') Fx.emit(type, detail); } catch (e) { console.warn(e); }
 }
 
-function startGame() {
-  emitFx('reset');
-  state = {
-    turn: 1,
-    active: 'player', // 'player' or 'cpu'
-    gameOver: false,
-    busy: false,
-    trustLossCause: null, // 直近に信頼が減った原因（エピローグの選択に使う）
-    player: initSide(),
-    cpu: initSide(),
-    cpuCharacterId: selectedCpuId,
-    cpuLine: 'start', // 相手に言わせるセリフの場面名
-    cpuPinchSaid: false,
-    logs: ['双方とも尊厳10、信頼カウンター3、手札5枚でスタート。']
-  };
+// JinkenRules へ渡す入出力ブリッジ。drawCard は計測フック互換のためグローバル参照する。
+const rulesIo = {
+  addLog(msg) { addLog(msg); },
+  setBanner(msg) { setBanner(msg); },
+  emitFx(type, detail) { emitFx(type, detail); },
+  onShake() { triggerShake(); },
+  onGoldFlash() { triggerGoldFlash(); },
+  onCardCreated(inst) { decorateCard(inst); },
+  onPinch() {
+    if (!state.cpuPinchSaid) {
+      state.cpuLine = 'pinch';
+      state.cpuPinchSaid = true;
+    }
+  },
+  onGameOver(info) { pendingGameOver = info; },
+  getDrawSilent() { return drawSilent; },
+  getTrustLossCause() { return trustLossCause; },
+  setTrustLossCause(cause) { trustLossCause = cause; },
+  drawCard(_api, player, silent) { drawCard(player.id, silent); },
+};
 
-  // 初期手札5枚ドロー
-  for (let i = 0; i < 5; i++) {
-    drawCard('player', true);
-    drawCard('cpu', true);
+function getEngine() {
+  return engine;
+}
+
+function startGame(seedArg) {
+  emitFx('reset');
+  const seed = (typeof seedArg === 'number' && Number.isFinite(seedArg))
+    ? seedArg
+    : (Math.floor(Math.random() * 0xffffffff) + 1);
+  trustLossCause = null;
+  pendingGameOver = null;
+  gameOverShown = false;
+  drawSilent = false;
+
+  engine = CardBattleEngine.createGame({
+    seed,
+    players: [
+      { id: 'player', name: 'あなた' },
+      { id: 'cpu', name: 'CPU' },
+    ],
+    rules: JinkenRules.buildRules(DECK_TEMPLATE, rulesIo),
+    cardDefs: JinkenRules.buildEngineCardDefs(CARD_DB),
+  });
+  for (const p of engine.state.players) {
+    p.zones.deck.forEach(decorateCard);
   }
+  state = createStateFacade(engine);
+
+  // 初期手札5枚配札（turn=1, player, ready）の直後に main へ進める（1ターン目プレイヤーはドローなし）
+  engine.start();
+  engine.advancePhase();
+  syncGameOver();
 
   document.getElementById('gameOverModal').classList.add('hidden');
   setBanner('試合開始！ あなたのターンです。世論を消費してカードを出してください。');
@@ -97,48 +268,25 @@ function triggerGoldFlash() {
 }
 
 function drawCard(sideKey, silent = false) {
-  const side = state[sideKey];
-  if (side.deck.length === 0) {
-    state.trustLossCause = 'deckout';
-    side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を出し尽くした。信頼 −1。');emitFx('trust',{side:sideKey,to:side.trust,cause:'depletion'});checkGameOver();
-    if (!silent) addLog(`${sideKey === 'player' ? 'あなた' : 'CPU'}の山札が尽きた！`);
-    return;
+  if (!engine) return;
+  const player = engine.playerById(sideKey);
+  if (!player) return;
+  const prevSilent = drawSilent;
+  drawSilent = silent;
+  try {
+    engine.drawCards(player, 1);
+  } finally {
+    drawSilent = prevSilent;
   }
-  if (side.hand.length >= 8) {
-    side.deck.pop();
-    state.trustLossCause = 'hoard';
-    side.trust--;addLog((sideKey==='player'?'あなた':'CPU')+'は公約を抱え込みすぎた。1枚破棄、信頼 −1。');emitFx('trust',{side:sideKey,to:side.trust,cause:'hoard'});checkGameOver();
-    return;
-  }
-  side.hand.push(side.deck.pop());
+  syncGameOver();
 }
 
 function dealDamage(targetKey, amount, sourceLabel = '') {
-  if (state.gameOver || amount <= 0) return;
-  const target = state[targetKey];
-  let finalDmg = amount;
-
-  if (target.silence) {
-    finalDmg = Math.max(0, finalDmg - 1);
-    target.silence = false;
-    addLog(`《黙秘権》により${targetKey === 'player' ? 'あなた' : 'CPU'}へのダメージが1軽減された！`);
-  }
-
-  target.hp = Math.max(0, target.hp - finalDmg);
-  if (finalDmg >= 2) triggerShake();
-
-  const label = targetKey === 'player' ? 'あなた' : 'CPU';
-  if (finalDmg > 0) {
-    addLog(`${sourceLabel ? sourceLabel + '：' : ''}${label}に ${finalDmg} ダメージ！（尊厳 ${target.hp}）`);
-  }
-  emitFx('damage', { side: targetKey, amount: finalDmg, hp: target.hp });
-
-  checkGameOver();
-
-  if (targetKey === 'cpu' && finalDmg > 0 && !state.gameOver && target.hp <= 3 && !state.cpuPinchSaid) {
-    state.cpuLine = 'pinch';
-    state.cpuPinchSaid = true;
-  }
+  if (!engine || engine.state.over || amount <= 0) return;
+  const target = engine.playerById(targetKey);
+  if (!target) return;
+  JinkenRules.dealDamage(engine, target, amount, sourceLabel, rulesIo);
+  syncGameOver();
 }
 
 // 勝者と終わり方で引くエピローグ。該当がなければ表示しない。
@@ -159,34 +307,23 @@ const EPILOGUES = {
   }
 };
 
+function syncGameOver() {
+  if (!engine || !engine.state.over || gameOverShown || !pendingGameOver) return;
+  gameOverShown = true;
+  const { winner, reason, ending } = pendingGameOver;
+  const epilogue = (EPILOGUES[winner] && EPILOGUES[winner][ending]) || '';
+  showGameOver(winner, reason, epilogue);
+}
+
 function checkGameOver() {
-  if (state.gameOver) return true;
-  let winner = null;
-  let reason = '';
-  let ending = state.trustLossCause;
-
-  if (state.player.trust <= 0) {
-    winner = 'cpu';
-    reason = 'あなたの信頼カウンターが0になり、「信用失墜」で即敗北しました。';
-  } else if (state.cpu.trust <= 0) {
-    winner = 'player';
-    reason = 'CPUの信頼が尽き、「信用失墜」であなたの勝利です！';
-  } else if (state.player.hp <= 0) {
-    winner = 'cpu';
-    reason = 'あなたの尊厳（HP）が0になりました。';
-    ending = 'dignity';
-  } else if (state.cpu.hp <= 0) {
-    winner = 'player';
-    reason = 'CPUの尊厳（HP）を0にし、あなたの勝利です！';
-    ending = 'dignity';
+  if (!engine) return false;
+  if (!engine.state.over) {
+    engine.checkWin();
   }
-
-  if (winner) {
-    state.gameOver = true;
-    showGameOver(winner, reason, EPILOGUES[winner][ending] ?? '');
+  if (engine.state.over) {
+    syncGameOver();
     return true;
   }
-  state.trustLossCause = null; // 続行するなら、この原因は持ち越さない
   return false;
 }
 
@@ -216,164 +353,28 @@ function showGameOver(winner, reason, epilogue = '') {
 }
 
 /**
- * カード使用可否判定
+ * カード使用可否判定（コスト・カード条件の判定のみをエンジンへ委譲）
  */
 function canPlayCard(sideKey, card) {
-  const side = state[sideKey];
-  if(card.id==='kokyo' && side.shield) return false;
-  if (card.cost > side.mana) return false;
-  if (card.id === 'iken' && side.hp > 5) return false;
-  if (card.id === 'umaregu' && (side.hp > 2 || side.usedUmaregu)) return false;
-  return true;
-}
-
-/**
- * 《社会契約》破棄チェック（相手が《公共の福祉》を使った瞬間）
- */
-function triggerContractBreak(victimKey) {
-  const victim = state[victimKey];
-  const idx = victim.field.findIndex(c => c.id === 'keiyaku');
-  if (idx !== -1) {
-    emitFx('resist', { side: victimKey, contractUid: victim.field[idx].uid });
-    victim.field.splice(idx, 1);
-    victim.hand.push(createCardInstance('teiko'));
-    const name = victimKey === 'player' ? 'あなた' : 'CPU';
-    addLog(`《公共の福祉》に反応し、${name}の《社会契約》が破棄 → 《抵抗権》を入手！`);
-    setBanner(`${name}の《社会契約》が牙を剥いた！ 手札に《抵抗権》が加わる！`);
-  }
+  if (!engine || !card) return false;
+  const player = engine.playerById(sideKey);
+  if (!player) return false;
+  const inst = card.defId ? card : { defId: card.id };
+  return engine.canPlay(player, inst).ok;
 }
 
 /**
  * カードプレイ処理
  */
 function playCard(sideKey, cardUid) {
-  if (state.gameOver) return;
-  const oppKey = sideKey === 'player' ? 'cpu' : 'player';
-  const side = state[sideKey];
-  const opp = state[oppKey];
-  const actorName = sideKey === 'player' ? 'あなた' : 'CPU';
+  if (!engine || engine.state.over) return;
+  const player = engine.playerById(sideKey);
+  if (!player) return;
+  if (!player.zones.hand.some((c) => c.uid === cardUid)) return;
 
-  const idx = side.hand.findIndex(c => c.uid === cardUid);
-  if (idx === -1) return;
-  const card = side.hand[idx];
-  if (!canPlayCard(sideKey, card)) return;
-
-  // コスト支払い＆手札から外す
-  side.mana -= card.cost;
-  side.hand.splice(idx, 1);
-  emitFx('play', { side: sideKey, uid: card.uid, id: card.id, cardType: card.type, isAttack: !!card.isAttack });
-
-  // 相手の《公共の福祉》カウンター判定（攻撃系カード）
-  if (card.isAttack && opp.shield) {
-    opp.shield = false;
-    emitFx('negate', { side: oppKey, id: card.id });
-    setBanner(`《公共の福祉》発動！ ${actorName}の《${card.name}》は無効化された！`);
-    addLog(`${oppKey === 'player' ? 'あなた' : 'CPU'}の《公共の福祉》が《${card.name}》を無効化！`);
-    if (opp.trust < opp.maxTrust) {
-      opp.trust++;
-      addLog(`${oppKey === 'player' ? 'あなた' : 'CPU'}の防御が成功。信頼 +1。`);
-    }
-    render();
-    return;
-  }
-
-  // URフラッシュ演出
-  if (card.type === 'UR') {
-    triggerGoldFlash();
-  }
-
-  setBanner(`${actorName}が《${card.name}》を発動！`);
-
-  switch (card.id) {
-    case 'disclosure':
-      if(opp.shield){
-        state.trustLossCause = 'disclosure';
-        opp.shield=false; opp.trust--;
-        addLog(actorName+'が情報公開を請求。相手の防御解除、信頼 −1。');
-        emitFx('trust', { side: oppKey, to: opp.trust, cause: 'disclosure' });
-        if(checkGameOver()) return;
-      }else{drawCard(sideKey);addLog(actorName+'が公開資料を調査。');}
-      break;
-    case 'hyogen':
-      dealDamage(oppKey, 2, `《表現の自由》`);
-      break;
-    case 'shiso':
-    case 'kinro':
-    case 'seizon':
-    case 'keiyaku':
-      side.field.push(card);
-      addLog(`${actorName}は《${card.name}》を場に展開した。`);
-      break;
-    case 'byodo':
-      if (opp.field.length > 0) {
-        const rIdx = Math.floor(Math.random() * opp.field.length);
-        const removed = opp.field.splice(rIdx, 1)[0];
-        emitFx('destroy', { side: oppKey, uids: [removed.uid] });
-        addLog(`《法の下の平等》で相手の《${removed.name}》を破壊！`);
-      }
-      dealDamage(oppKey, 1, `《法の下の平等》`);
-      break;
-    case 'gakumon':
-      drawCard(sideKey);
-      drawCard(sideKey);
-      addLog(`${actorName}は《学問の自由》で2枚ドロー。`);
-      break;
-    case 'senkyo':
-      drawCard(sideKey);
-      side.mana = Math.min(10, side.mana + 1);
-      addLog(`${actorName}は《選挙権》で1枚ドロー＆世論+1。`);
-      break;
-    case 'danketsu': {
-      const dmg = Math.max(1, side.field.length);
-      dealDamage(oppKey, dmg, `《団結権》(${dmg}点)`);
-      break;
-    }
-    case 'kokyo':
-      state.trustLossCause = 'kokyo';
-      side.trust -= 1;
-      side.shield = true;
-      addLog(`${actorName}は《公共の福祉》を構えた！（信頼 -1）`);
-      emitFx('guard', { side: sideKey });
-      emitFx('trust', { side: sideKey, to: side.trust, cause: 'kokyo' });
-      if (checkGameOver()) return;
-      triggerContractBreak(oppKey);
-      break;
-    case 'iken':
-      if (opp.field.length > 0) {
-        addLog(`《違憲立法審査権》で相手の《権利》${opp.field.length}枚をすべて破壊！`);
-        emitFx('destroy', { side: oppKey, uids: opp.field.map(c => c.uid) });
-        opp.field = [];
-      }
-      dealDamage(oppKey, 3, `《違憲立法審査権》`);
-      break;
-    case 'teiko':
-      dealDamage(oppKey, 3, `《抵抗権》`);
-      break;
-    case 'mokuhi':
-      side.silence = true;
-      drawCard(sideKey);
-      addLog(`${actorName}は《黙秘権》で次のダメージを-1し、1枚ドロー。`);
-      break;
-    case 'umaregu': {
-      side.usedUmaregu = true;
-      const healed = 10 - side.hp;
-      side.hp = 10;
-      addLog(`【UR降臨】${actorName}の《生具別尊》！ 尊厳が10に完全回復！`);
-      if (healed > 0) emitFx('heal', { side: sideKey, amount: healed });
-      dealDamage(oppKey, 2, `《生具別尊》`);
-      break;
-    }
-    case 'leviathan':
-      for (const key of ['player', 'cpu']) {
-        if (state[key].field.length > 0) emitFx('destroy', { side: key, uids: state[key].field.map(c => c.uid) });
-      }
-      state.player.field = [];
-      state.cpu.field = [];
-      addLog(`【UR降臨】《リヴァイアサン》！ 双方の《権利》をすべて破壊！`);
-      dealDamage(oppKey, 4, `《リヴァイアサン》`);
-      break;
-  }
-
+  const result = engine.playCard(sideKey, cardUid);
+  if (!result.ok) return;
+  syncGameOver();
   render();
 }
 
@@ -381,27 +382,15 @@ function playCard(sideKey, cardUid) {
  * ターン開始時処理
  */
 function startTurn(sideKey) {
-  const side = state[sideKey];
-  const name = sideKey === 'player' ? 'あなた' : 'CPU';
-
-  // 基本世論+1
-  let bonus = 0;
-  side.field.forEach(c => {
-    if (c.id === 'kinro' || c.id === 'keiyaku') bonus += 1;
-  });
-  side.maxMana = Math.min(10, side.maxMana + 1 + bonus);
-  side.mana = side.maxMana;
-
-  // 《思想及び良心の自由》回復
-  const shisoCount = side.field.filter(c => c.id === 'shiso').length;
-  if (shisoCount > 0 && side.hp < side.maxHp) {
-    const before = side.hp;
-    side.hp = Math.min(side.maxHp, side.hp + shisoCount);
-    addLog(`${name}の《思想及び良心の自由》で尊厳が ${shisoCount} 回復。`);
-    emitFx('heal', { side: sideKey, amount: side.hp - before });
+  if (!engine) return;
+  const player = engine.playerById(sideKey);
+  if (!player) return;
+  if (engine.currentPlayer().id === sideKey && engine.currentPhase().id === 'ready') {
+    engine.advancePhase(); // ready -> main（hooks.onPhaseEnter で runTurnStart を実行）
+  } else {
+    JinkenRules.runTurnStart(engine, player, rulesIo);
   }
-
-  drawCard(sideKey);
+  syncGameOver();
   render();
 }
 
@@ -409,45 +398,43 @@ function startTurn(sideKey) {
  * ターン終了時処理
  */
 function endTurnEffects(sideKey) {
-  const side = state[sideKey];
-  const name = sideKey === 'player' ? 'あなた' : 'CPU';
-
-  // 《勤労の権利と義務》過労チェック
-  side.field.forEach(c => {
-    if (c.id === 'kinro') {
-      c.kinroCounter += 1;
-      if (c.kinroCounter >= 3) {
-        c.kinroCounter = 0;
-        addLog(`${name}の《勤労の権利と義務》で過労ダメージ！`);
-        dealDamage(sideKey, 1, '過労');
-      }
-    }
-  });
-
-  if (state.gameOver) return;
-
-  // 《生存権》自動回復
-  const hasSeizon = side.field.some(c => c.id === 'seizon');
-  if (hasSeizon && side.hp < 3) {
-    const healed = 3 - side.hp;
-    side.hp = 3;
-    addLog(`${name}の《生存権》が発動！ 尊厳が3まで回復。`);
-    emitFx('heal', { side: sideKey, amount: healed });
-  }
+  if (!engine) return;
+  const player = engine.playerById(sideKey);
+  if (!player) return;
+  JinkenRules.runTurnEnd(engine, player, rulesIo);
+  syncGameOver();
 }
 
 /**
  * プレイヤーのターン終了ボタン
  */
 function onPlayerEndTurn() {
-  if (state.gameOver || state.active !== 'player' || state.busy) return;
+  if (!engine || state.gameOver || state.active !== 'player' || state.busy) return;
   state.busy = true;
-  endTurnEffects('player');
-  if (state.gameOver) return;
+  engine.advancePhase(); // main -> end（過労・生存権処理）
+  syncGameOver();
+  if (engine.state.over) return;
 
-  state.active = 'cpu';
+  engine.advancePhase(); // end -> endTurn()（CPU の ready フェイズへ）
   setBanner('CPUのターンです…');
   render();
 
-  const match=state; setTimeout(()=>{if(state===match)runCpuTurn()},650);
+  const match = state;
+  setTimeout(() => { if (state === match) runCpuTurn(); }, 650);
+}
+
+/**
+ * CPU のターン終了処理
+ */
+function endCpuTurn() {
+  if (!engine || state.gameOver) return;
+  engine.advancePhase(); // main -> end（過労・生存権処理）
+  syncGameOver();
+  if (engine.state.over) return;
+
+  engine.advancePhase(); // end -> endTurn()（turn + 1、プレイヤーの ready フェイズへ）
+  state.busy = false;
+  startTurn('player'); // ready -> main（世論成長・思想回復・ドロー）
+  setBanner(`TURN ${state.turn}：あなたのターンです。`);
+  render();
 }
