@@ -105,7 +105,7 @@ function findCpuOverflowEscape(playable) {
 
 /**
  * このターンに確実に勝てる手順の1枚目を返す。なければ null。
- * 引くカードが不確定なドロー系と、ダメージにならない《公共の福祉》は使わない。
+ * 引く札は勝ち筋に数えない。《選挙権》は既知の手札に世論を足す手段としてだけ使う。
  */
 function findCpuLethal() {
   const { cpu, player } = state;
@@ -119,7 +119,21 @@ function findCpuLethal() {
     if (card.cost > s.mana) return null;
     if (card.id === 'iken' && s.hp > 5) return null;
     if (card.id === 'umaregu' && (s.hp > 2 || cpu.usedUmaregu)) return null;
-    const next = { ...s, mana: s.mana - card.cost };
+    const next = { ...s, mana: s.mana - card.cost, handSize: s.handSize - 1 };
+
+    if (card.id === 'senkyo') {
+      if (next.mana >= JinkenRules.MAX_MANA) return null;
+      // 捨ててから引く。見るのは枚数だけで、今引いた札を探索の手札へは足さない。
+      if (next.deck === 0) next.trust -= 1;
+      else {
+        next.deck -= 1;
+        if (next.handSize >= JinkenRules.HAND_LIMIT) next.trust -= 1;
+        else next.handSize += 1;
+      }
+      if (next.trust <= 0) return null;
+      next.mana += 1;
+      return next;
+    }
 
     if (card.id === 'disclosure') {
       if (!s.oppShield) return null;
@@ -156,7 +170,7 @@ function findCpuLethal() {
 
   function search(hand, s) {
     const key = [hand.map(c => c.uid), s.mana, s.hp, s.field,
-      s.oppHp, s.oppTrust, s.oppShield, s.oppSilence].join('|');
+      s.oppHp, s.oppTrust, s.oppShield, s.oppSilence, s.handSize, s.deck, s.trust].join('|');
     if (failed.has(key)) return null;
     for (const card of hand) {
       const next = apply(s, card);
@@ -168,11 +182,17 @@ function findCpuLethal() {
     return null;
   }
 
-  return search(usable, {
+  const initial = {
     mana: cpu.mana, hp: cpu.hp, field: cpu.field.length,
     oppHp: player.hp, oppTrust: player.trust,
-    oppShield: player.shield, oppSilence: player.silence
-  });
+    oppShield: player.shield, oppSilence: player.silence,
+    handSize: cpu.hand.length, deck: cpu.deck.length, trust: cpu.trust
+  };
+  // 既に勝てる時は山札や信頼を消費しない。
+  const direct = search(usable, initial);
+  if (direct) return direct;
+  const elections = cpu.hand.filter(c => c.id === 'senkyo');
+  return elections.length ? search([...usable, ...elections], initial) : null;
 }
 
 function scoreCpuCard(card) {
