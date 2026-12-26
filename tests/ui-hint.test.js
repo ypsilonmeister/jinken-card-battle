@@ -93,3 +93,18 @@ test('《違憲立法審査権》の案内は、手札にあって使える時�
   assert.equal(game.run('state.player.hand.length'), 0);
   assert.notEqual(hint(), ready, '使った後は出ない');
 });
+
+test('公開盤面だけで計算できる打点と決着を予告し、防御中は誤った決着を予告しない', () => {
+  const game=boot();handOf(game,['leviathan']);
+  game.run("state.player.mana=5; state.player.field.push(createCardInstance('kinro')); state.cpu.hp=4; state.cpu.silence=true");
+  assert.match(decision(game),/あなた1枚・CPU0枚.*4 → 1（黙秘で1軽減）/);
+  game.run("state.cpu.silence=false");assert.match(decision(game),/4 → 0。この一手で勝利/);
+  game.run("state.cpu.shield=true");assert.match(decision(game),/効果は無効/);assert.doesNotMatch(decision(game),/勝利|4 → 0/);
+  handOf(game,['umaregu']);game.run("state.player.hp=2; state.cpu.hp=2");
+  assert.match(decision(game),/あなたの尊厳 2 → 10.*CPUの尊厳 2 → 0。この一手で勝利/);
+});
+test('普通の攻撃にも公開されている黙秘と権利枚数を反映する',()=>{
+  const game=boot();handOf(game,['danketsu']);game.run("state.player.mana=3; state.cpu.silence=true");
+  assert.match(decision(game),/10 → 10（黙秘で1軽減）/);
+  handOf(game,['hyogen']);assert.match(decision(game),/10 → 9（黙秘で1軽減）/);
+});

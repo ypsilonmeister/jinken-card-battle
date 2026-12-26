@@ -645,3 +645,9 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   #zoomCardMount .art-frame{height:92px;margin-bottom:6px}
   #zoomCardMount .hr-card{padding:10px}
 }
+
+/* Jinken's brass and black-paper palette; common feedback owns behavior and layout. */
+:root { --cb-feedback-bg:#22201e; --cb-feedback-ink:#fff2d3; --cb-feedback-neutral:#d2b77b; }
+#decisivePlay:not([hidden]){margin:-.7rem 0 .9rem;padding:.35rem .6rem;border-inline-start:3px solid #c9a24b;color:#f2ddb1;text-align:start;font-size:.86rem;line-height:1.4}
+/* The card-specific final tally replaces the generic tally; keep the trust seals. */
+#decisivePlay:not([hidden]) ~ #gameOverFx .fx-result-text{display:none}

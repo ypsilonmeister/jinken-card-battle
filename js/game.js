@@ -212,6 +212,7 @@ function getEngine() {
 
 function startGame(seedArg) {
   emitFx('reset');
+  try { if (typeof JinkenMoments !== 'undefined') JinkenMoments.clear(); } catch (e) { console.warn(e); }
   const seed = (typeof seedArg === 'number' && Number.isFinite(seedArg))
     ? seedArg
     : (Math.floor(Math.random() * 0xffffffff) + 1);
@@ -328,6 +329,7 @@ function checkGameOver() {
 }
 
 function showGameOver(winner, reason, epilogue = '') {
+  try { if (typeof JinkenMoments !== 'undefined') JinkenMoments.clear(); } catch (e) { console.warn(e); }
   const modal = document.getElementById('gameOverModal');
   const title = document.getElementById('gameOverTitle');
   const icon = document.getElementById('gameOverIcon');
@@ -370,11 +372,20 @@ function playCard(sideKey, cardUid) {
   if (!engine || engine.state.over) return;
   const player = engine.playerById(sideKey);
   if (!player) return;
-  if (!player.zones.hand.some((c) => c.uid === cardUid)) return;
+  const played = player.zones.hand.find(c => c.uid === cardUid);
+  if (!played) return;
+  // Capture only public resources and field sizes; no hand or deck contents are passed to the display.
+  let before;
+  try { if (typeof JinkenMoments !== 'undefined') before = JinkenMoments.snapshot(state); } catch (e) { console.warn(e); }
 
   const result = engine.playCard(sideKey, cardUid);
   if (!result.ok) return;
   syncGameOver();
+  if (before) try {
+    const beat = JinkenMoments.moment(sideKey, CARD_DB[played.defId], before, JinkenMoments.snapshot(state),
+      engine.state.over && pendingGameOver ? pendingGameOver.winner : null);
+    JinkenMoments.present(beat);
+  } catch (e) { console.warn(e); }
   render();
 }
 

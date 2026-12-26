@@ -202,7 +202,18 @@ function openCardZoom(card) {
     else if(id==='kokyo')msg+=' ／ 信頼 '+p.trust+' → '+(p.trust-1)+(p.trust===1?'。即敗北します。':'（無効化できれば信頼+1）'+(o.field.some(c=>c.id==='keiyaku')?'。相手に《抵抗権》を渡します。':'')+(p.trust===2?'《情報公開請求》で敗北の危険あり。':''));
     else if(id==='disclosure')msg+=o.shield?' ／ 相手の信頼 '+o.trust+' → '+(o.trust-1):' ／ 1枚引く';
     else if(card.isAttack&&o.shield)msg+=' ／ 防御を解除。カードの効果は無効。';
-    else if(id==='danketsu')msg+=' ／ 基本打点 '+Math.max(1,p.field.length);
+    else {
+      if(id==='leviathan')msg+=' ／ 場から取り除く権利：あなた'+p.field.length+'枚・CPU'+o.field.length+'枚';
+      else if(id==='iken')msg+=' ／ CPUの場の権利'+o.field.length+'枚を取り除く';
+      else if(id==='umaregu')msg+=' ／ あなたの尊厳 '+p.hp+' → '+JinkenRules.MAX_HP+'（一度限り）';
+      // Only the two public boards and the selected card: never simulate the next draw or name a random target.
+      const fixed=CARD_DB[id].effects?.find(effect=>effect.handler==='dealDamage');
+      const base=fixed?.amount ?? (id==='danketsu'?Math.max(1,p.field.length):id==='byodo'?1:0);
+      if(base){
+        const remaining=Math.max(0,o.hp-Math.max(0,base-(o.silence?1:0)));
+        msg+=' ／ CPUの尊厳 '+o.hp+' → '+remaining+(o.silence?'（黙秘で1軽減）':'')+(remaining===0?'。この一手で勝利。':'');
+      }
+    }
     if(ok&&['gakumon','senkyo','mokuhi',...(!o.shield?['disclosure']:[])].includes(id)){
       let hand=p.hand.length-1,deck=p.deck.length,empty=0,hoard=0;
       for(let i=0;i<(id==='gakumon'?2:1);i++){

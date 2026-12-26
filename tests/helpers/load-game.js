@@ -35,7 +35,7 @@ function stubElement() {
 
 // 呼ぶたびに新しいコンテキストを作り、テスト間で状態を共有しない。
 // Fx を渡すと、game.js の通知を受け取る演出の代役として差し込む。
-function loadGame({ Fx } = {}) {
+function loadGame({ Fx, Feedback } = {}) {
   const elements = new Map();
   const context = vm.createContext({
     document: {
@@ -47,10 +47,11 @@ function loadGame({ Fx } = {}) {
     render() {},
     setTimeout() {},
     ...(Fx && { Fx }),
+    ...(Feedback && { CardBattleFeedback:Feedback }),
   });
 
   vm.runInContext(fs.readFileSync(ENGINE_FILE, 'utf8'), context, { filename: ENGINE_FILE });
-  for (const file of ['cards.js', 'rules.js', 'game.js']) {
+  for (const file of ['cards.js', 'rules.js', 'moments.js', 'game.js']) {
     const filename = path.join(JS_DIR, file);
     vm.runInContext(fs.readFileSync(filename, 'utf8'), context, { filename });
   }

@@ -17,11 +17,13 @@ const SCRIPT_PATHS = [
   'js/characters.js',
   'js/sound.js',
   'js/fx.js',
+  'engine/feedback.js',
+  'js/moments.js',
   'js/game.js',
   'js/cpu.js',
   'js/render.js',
 ];
-const OPTIONAL = ['js/sound.js', 'js/fx.js']; // 演出。失敗しても起動する
+const OPTIONAL = ['js/sound.js', 'js/fx.js', 'engine/feedback.js', 'js/moments.js']; // 演出。失敗しても起動する
 
 function target(props = {}) {
   const listeners = {};
@@ -132,7 +134,7 @@ test('完了件数に応じて進捗が増え、全件で最大値になる', ()
   page.document.emit('load', { target: {} });
   page.ready();
   page.load();
-  assert.deepEqual([...seen, loadingProgress.value], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.deepEqual([...seen, loadingProgress.value], Array.from({length:SCRIPT_PATHS.length+1}, (_,i)=>i+1));
 });
 
 test('速い読み込みでは 800ms まで表示し、200ms のフェードで閉じる', () => {
@@ -303,11 +305,11 @@ test('render.js は gameBoot がない時だけ、load で startGame を呼ぶ',
   }
 });
 
-test('読み込むのは defer の10本と CSS 2本だけで、loadingBoot はダイアログより後ろにある', () => {
+test('読み込むのは 宣言済みの defer スクリプトと CSS だけで、loadingBoot はダイアログより後ろにある', () => {
   const external = [...html.matchAll(/<script\b[^>]*\bsrc=[^>]*>/g)].map((m) => m[0]);
   assert.deepEqual(external, SCRIPT_PATHS.map((scriptPath) =>
     `<script defer src="${scriptPath}"${OPTIONAL.includes(scriptPath) ? ' data-optional' : ''}>`));
   const styles = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(styles, ['css/tailwind.css', 'css/style.css']);
+  assert.deepEqual(styles, ['css/tailwind.css', 'engine/feedback.css', 'css/style.css']);
   assert.ok(html.indexOf('<dialog id="loadingScreen"') < html.indexOf('<script id="loadingBoot">'));
 });
