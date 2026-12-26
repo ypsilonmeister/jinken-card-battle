@@ -688,3 +688,11 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
    has moved. While a settled moment is on the table, keep the meter numbers,
    not the stale frames/stamps over the board. */
 body:has(#momentSlot .cb-moment:not([hidden])) #fxLayer :is(.fx-frame,.fx-guard-text,.fx-shield,.fx-stamp){visibility:hidden}
+
+/* 山札が残りわずか */
+#playerDeckCount.deck-low,#cpuDeckCount.deck-low{color:#ffb4a6;font-weight:800;text-decoration:underline}
+/* 高さに余裕があるスマホでは、中央の知らせを2行まで読めるようにする */
+@media (max-width:639.98px) and (min-height:720px){
+  #actionBanner{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #momentSlot:has(:is(.cb-feedback,.cb-moment):not([hidden])) ~ #actionBanner{display:none}
+}

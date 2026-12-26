@@ -168,6 +168,9 @@ function describeDefences(side) {
   }
 }
 
+// 山札切れの罰が近いことを知らせる残り枚数
+const LOW_DECK = 5;
+
 function render() {
   renderOpponent();
 
@@ -217,7 +220,11 @@ function render() {
   else if (p.hand.some(c => c.id === 'umaregu' && canPlayCard('player',c))) hintEl.textContent = '《生具別尊》降臨条件を満たしています';
   else if (p.hand.some(c => c.id === 'iken' && canPlayCard('player',c))) hintEl.textContent = '《違憲立法審査権》が発動可能です';
   else if (!p.hand.some(c => canPlayCard('player',c))) hintEl.textContent = '使える札なし。「ターン終了」で次の手番へ';
+  else if (p.deck.length <= LOW_DECK) hintEl.textContent = '山札あと'+p.deck.length+'枚：尽きると引くたびに信頼が減ります';
   else hintEl.textContent = '';
+  for (const side of ['player', 'cpu']) {
+    document.getElementById(side+'DeckCount').classList.toggle('deck-low', state[side].deck.length <= LOW_DECK);
+  }
 }
 
 // モバイルメニュー開閉の単一ヘルパ（.is-open と aria-expanded を常に同期）
