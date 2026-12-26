@@ -160,7 +160,47 @@
     const h = resolveIo(io);
     const deckCopy = Array.from(deckTemplate);
 
+    function heal(api, actor, amount, label) {
+      const before = actor.resources.hp;
+      const after=Math.min(MAX_HP,before+amount);
+      if (after===before) return;
+      api.setResource(actor,'hp',after);
+      h.addLog(changeText('《'+label+'》',playerLabel(actor)+'の尊厳',before,after));
+      h.emitFx('heal',{side:actor.id,amount:after-before});
+    }
+
     const handlers = {
+      bocho(api, {actor}) {
+        if (actor.resources.hp < opponentOf(api,actor).resources.hp) heal(api,actor,1,'傍聴の自由');
+      },
+      igi(api, {actor}) {
+        const guard=actor.resources.shield>0;
+        if(guard) {
+          api.setResource(actor,'shield',0);
+          h.addLog(playerLabel(actor)+'は《異議申立て》で防御を攻撃に転用。信頼は払い戻されない。');
+        }
+        dealDamage(api,opponentOf(api,actor),guard?3:1,'《異議申立て》',h);
+      },
+      shosu(api,{actor}) {
+        const opp=opponentOf(api,actor);
+        const minority=actor.zones.field.length<opp.zones.field.length;
+        dealDamage(api,opp,minority?3:1,minority?'《少数意見書》少数側の反論':'《少数意見書》',h);
+      },
+      kyukai(api,{actor}) {
+        const latest=actor.zones.field.pop();
+        if(latest) {
+          // Draw uses pop(): the bottom is index 0. No shuffle or new instance.
+          latest.meta.kinroCounter=0;
+          actor.zones.deck.unshift(latest);
+          h.addLog(playerLabel(actor)+'の《'+api.cardDefs[latest.defId].name+'》が山札の底へ戻った。');
+        }
+        heal(api,actor,latest?2:1,'休会動議');
+      },
+      toron(api,{actor}) {
+        h.addLog('《公開討論》：'+playerLabel(actor)+'から順に1枚ずつドロー。');
+        h.drawCard(api,actor,false);
+        if(actor.resources.trust>0) h.drawCard(api,opponentOf(api,actor),false);
+      },
       disclosure(api, ctx) {
         const actor = ctx.actor;
         const opp = opponentOf(api, actor);

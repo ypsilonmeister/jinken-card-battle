@@ -135,6 +135,11 @@ function getCardArtSvg(cardId) {
  * 画像があるカードは assets/cards/ の WebP を返し、無いカードは従来の SVG にフォールバックする
  */
 const CARD_ART_IMAGES = {
+  igi: 'assets/cards/igi.svg',
+  bocho: 'assets/cards/bocho.svg',
+  toron: 'assets/cards/toron.svg',
+  kyukai: 'assets/cards/kyukai.svg',
+  shosu: 'assets/cards/shosu.svg',
   disclosure: 'assets/cards/disclosure.webp',
   hyogen: 'assets/cards/hyogen.webp',
   shiso: 'assets/cards/shiso.webp',
@@ -208,14 +213,24 @@ function openCardZoom(card) {
       else if(id==='iken')msg+=' ／ CPUの場の権利'+o.field.length+'枚を取り除く';
       else if(id==='umaregu')msg+=' ／ あなたの尊厳 '+p.hp+' → '+JinkenRules.MAX_HP+'（一度限り）';
       // Only the two public boards and the selected card: never simulate the next draw or name a random target.
+      if (id==='bocho') msg+=' ／ 権利を場に置く'+(p.hp<o.hp?'・尊厳 '+p.hp+' → '+(p.hp+1):'（尊厳回復なし）');
+      if (id==='igi'&&p.shield) msg+=' ／ 自分の防御を消費。信頼は戻らない';
+      if (id==='shosu') msg+=' ／ 場の権利は自分'+p.field.length+'：相手'+o.field.length;
+      if (id==='kyukai') msg+=(p.field.length?' ／ 《'+p.field[p.field.length-1].name+'》を山札の底へ':' ／ 戻す権利なし')+'・尊厳 '+p.hp+' → '+Math.min(10,p.hp+(p.field.length?2:1));
+      if (id==='toron') {
+        const mineFail=(!p.deck.length||p.hand.length-1>=JinkenRules.HAND_LIMIT) && p.trust===1;
+        msg+=' ／ 自分から順に1枚ずつ引く';
+        if(mineFail)msg+='。自分のドローで即敗北。相手は引かない。';
+        else if(!o.deck.length||o.hand.length>=8)msg+=' ／ 相手の'+(!o.deck.length?'山札切れ':'抱え込み')+'で信頼 '+o.trust+' → '+(o.trust-1)+(o.trust===1?'。この一手で勝利。':'');
+      }
       const fixed=CARD_DB[id].effects?.find(effect=>effect.handler==='dealDamage');
-      const base=fixed?.amount ?? (id==='danketsu'?Math.max(1,p.field.length):id==='byodo'?1:0);
+      const base=fixed?.amount ?? (id==='danketsu'?Math.max(1,p.field.length):id==='byodo'?1:id==='igi'?(p.shield?3:1):id==='shosu'?(p.field.length<o.field.length?3:1):0);
       if(base){
         const remaining=Math.max(0,o.hp-Math.max(0,base-(o.silence?1:0)));
         msg+=' ／ CPUの尊厳 '+o.hp+' → '+remaining+(o.silence?'（黙秘で1軽減）':'')+(remaining===0?'。この一手で勝利。':'');
       }
     }
-    if(ok&&['gakumon','senkyo','mokuhi',...(!o.shield?['disclosure']:[])].includes(id)){
+    if(ok&&['gakumon','senkyo','mokuhi','toron',...(!o.shield?['disclosure']:[])].includes(id)){
       let hand=p.hand.length-1,deck=p.deck.length,empty=0,hoard=0;
       for(let i=0;i<(id==='gakumon'?2:1);i++){
         if(!deck)empty++;

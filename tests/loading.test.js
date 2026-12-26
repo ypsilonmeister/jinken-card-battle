@@ -17,14 +17,14 @@ const SCRIPT_PATHS = [
   'js/characters.js',
   'js/sound.js',
   'js/fx.js',
-  'engine/feedback.js',
+  'engine/feedback.js', 'engine/moment.js',
   'engine/readout.js',
   'js/moments.js',
   'js/game.js',
   'js/cpu.js',
   'js/render.js',
 ];
-const OPTIONAL = ['js/sound.js', 'js/fx.js', 'engine/feedback.js', 'engine/readout.js', 'js/moments.js']; // 演出。失敗しても起動する
+const OPTIONAL = ['js/sound.js', 'js/fx.js', 'engine/feedback.js', 'engine/moment.js', 'engine/readout.js', 'js/moments.js']; // 演出。失敗しても起動する
 
 function target(props = {}) {
   const listeners = {};
@@ -311,6 +311,6 @@ test('読み込むのは 宣言済みの defer スクリプトと CSS だけで�
   assert.deepEqual(external, SCRIPT_PATHS.map((scriptPath) =>
     `<script defer src="${scriptPath}"${OPTIONAL.includes(scriptPath) ? ' data-optional' : ''}>`));
   const styles = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(styles, ['css/tailwind.css', 'engine/feedback.css', 'engine/readout.css', 'css/style.css']);
+  assert.deepEqual(styles, ['css/tailwind.css', 'engine/feedback.css', 'engine/moment.css', 'engine/readout.css', 'css/style.css']);
   assert.ok(html.indexOf('<dialog id="loadingScreen"') < html.indexOf('<script id="loadingBoot">'));
 });

@@ -174,7 +174,8 @@ function playMatch(engine, configs, seed) {
     if (card.isAttack && s[opp].shield) {
       st.voided++;
       const damage = { hyogen: 2, byodo: 1, iken: 3, teiko: 3, leviathan: 4,
-        danketsu: Math.max(1, s[side].field.length) }[card.id];
+        danketsu: Math.max(1, s[side].field.length),
+        igi:s[side].shield?3:1, shosu:s[side].field.length<s[opp].field.length?3:1 }[card.id];
       Object.assign(openShield[opp], { end: 'blocked', by: card.id, damage });
     }
     if (card.id === 'disclosure') {
@@ -186,10 +187,12 @@ function playMatch(engine, configs, seed) {
       openShield[side] = { side, end: 'unused', contract: s[opp].field.some((c) => c.id === 'keiyaku') };
       log.shields.push(openShield[side]);
     }
+    const ownGuard = s[side].shield;
     const teiko = s[opp].hand.length;
     current = card;
     base.playCard(side, uid);
     current = null;
+    if (card.id === 'igi' && ownGuard && !s[side].shield) openShield[side].end='converted';
     if (card.id === 'kokyo' && s[opp].hand.length > teiko) stat(opp, 'teiko').drawn++;
   };
 
@@ -277,7 +280,7 @@ function runArm(arm, from, to) {
   const engine = createEngine(arm.variant);
   const r = {
     name: arm.name, games: 0, aWins: 0, firstWins: 0, turns: 0, byTrust: 0, causes: {}, cards: {},
-    shield: { total: 0, blocked: 0, disclosed: 0, unused: 0, contract: 0, damage: 0, by: {} },
+    shield: { total: 0, blocked: 0, disclosed: 0, converted: 0, unused: 0, contract: 0, damage: 0, by: {} },
     low: { held: [0, 0], notHeld: [0, 0] }, umUsedBoth: 0,
   };
   let sumSq = 0;
@@ -328,7 +331,7 @@ function runArm(arm, from, to) {
 }
 
 const IDS = ['disclosure', 'hyogen', 'shiso', 'kinro', 'seizon', 'byodo', 'gakumon', 'senkyo',
-  'danketsu', 'kokyo', 'iken', 'keiyaku', 'mokuhi', 'umaregu', 'leviathan'];
+  'danketsu', 'kokyo', 'iken', 'keiyaku', 'mokuhi', 'umaregu', 'leviathan','bocho','igi','shosu','kyukai','toron'];
 const NEVER = { ban: ['kokyo'] };
 
 const SUITES = {

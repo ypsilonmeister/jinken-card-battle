@@ -44,14 +44,14 @@ const {chromium}=require('playwright');
       const silence = page.locator('#cpuSilenceBadge:visible');
       assert.ok(await silence.isVisible());assert.match(await silence.innerText(),/黙秘権[\s\S]*次のダメージ−1/);
       await tap(page.locator('#playerHand .playable'));assert.match(await page.locator('#decision').innerText(),/あなた1枚・CPU1枚.*10 → 7/);
-      await tap(page.locator('#commit'));const lane=page.locator('.cb-feedback:visible');
+      await tap(page.locator('#commit'));const lane=page.locator('.cb-moment:visible');
       assert.match(await lane.innerText(),/リヴァイアサン/);assert.match(await lane.innerText(),/10 → 7/);
       assert.equal(await lane.getAttribute('data-motion'),String(!mobile));
       assert.equal(await lane.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
       assert.ok(await silence.isHidden(), 'consumed silence is gone');
       assert.ok(await page.evaluate(()=>{
         const rect=s=>document.querySelector(s).getBoundingClientRect();
-        const banner=rect('.cb-feedback:not([hidden])');
+        const banner=rect('.cb-moment:not([hidden])');
         const avoid=['.cpu-panel','.player-panel','#endTurnBtn'];
         return document.documentElement.scrollWidth<=innerWidth && avoid.every(s=>{
           const r=rect(s);return banner.right<=r.left||banner.left>=r.right||banner.bottom<=r.top||banner.top>=r.bottom

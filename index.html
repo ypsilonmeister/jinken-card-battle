@@ -7,6 +7,7 @@
   <!-- Tailwind CSS -->
   <link rel="stylesheet" href="css/tailwind.css" />
   <link rel="stylesheet" href="engine/feedback.css" />
+  <link rel="stylesheet" href="engine/moment.css" />
   <link rel="stylesheet" href="engine/readout.css" />
   <link rel="stylesheet" href="css/style.css" />
   <script defer src="engine/engine.js"></script>
@@ -18,6 +19,7 @@
   <script defer src="js/sound.js" data-optional></script>
   <script defer src="js/fx.js" data-optional></script>
   <script defer src="engine/feedback.js" data-optional></script>
+  <script defer src="engine/moment.js" data-optional></script>
   <script defer src="engine/readout.js" data-optional></script>
   <script defer src="js/moments.js" data-optional></script>
   <script defer src="js/game.js"></script>
@@ -33,7 +35,7 @@
       <p class="loading-copy font-serif-jp">奪えば勝てる。ただし、奪いすぎると自分が終わる。</p>
       <div class="loading-cards" aria-hidden="true"><span></span><span></span><span></span></div>
       <label for="loadingProgress">読み込み状況</label>
-      <progress id="loadingProgress" max="14" value="0"></progress>
+      <progress id="loadingProgress" max="15" value="0"></progress>
       <p id="loadingStatus" role="status">読み込んでいます…</p>
       <button id="loadingSkip" type="button" class="btn-antique font-serif-jp">スキップして対戦へ</button>
       <button id="loadingReload" type="button" class="btn-antique font-serif-jp" hidden>再読み込み</button>
@@ -273,7 +275,7 @@
         </div>
         <div class="combatant-resources flex items-center gap-3 text-xs text-[#c9c0ad] mt-0.5">
           <span>手札: <strong id="cpuHandCount" class="text-[#ebd07f]">5</strong></span>
-          <span>山札: <strong id="cpuDeckCount" class="text-[#ebd07f]">15</strong></span>
+          <span>山札: <strong id="cpuDeckCount" class="text-[#ebd07f]">18</strong></span>
           <span>世論: <strong id="cpuMana" class="text-[#ebd07f]">1/1</strong></span>
         </div>
         <div class="combatant-meters flex items-center gap-4">
@@ -358,7 +360,7 @@
         </div>
         <div class="combatant-resources flex items-center gap-3 text-xs text-[#c9c0ad] mt-0.5">
           <span>手札: <strong id="playerHandCount" class="text-[#ebd07f]">5</strong></span>
-          <span>山札: <strong id="playerDeckCount" class="text-[#ebd07f]">15</strong></span>
+          <span>山札: <strong id="playerDeckCount" class="text-[#ebd07f]">18</strong></span>
           <span>世論: <strong id="playerMana" class="text-[#f3d986] text-sm">1/1</strong></span>
         </div>
         <div class="combatant-meters flex items-center gap-4">
@@ -408,6 +410,7 @@
       <div class="space-y-2.5 text-xs sm:text-sm leading-relaxed text-[#dfd6c3]">
         <p><strong class="text-[#ebd07f]">勝利条件：</strong> 相手の「尊厳（HP）」を <strong>0</strong> にするか、相手の「信頼カウンター」を <strong>0（信用失墜）</strong> にすれば勝利です。</p>
         <p><strong class="text-[#ebd07f]">世論（コスト）：</strong> 毎ターン上限が+1され全回復します（最大10）。《勤労の権利と義務》や《社会契約》でさらに加速できます。</p>
+        <p><strong>議場の5札：</strong>《公共の福祉》で構え、《異議申立て》で盾を攻撃に転用。《休会動議》で最後の権利を山札の底へ戻せば、場で少数になり《少数意見書》の反撃を狙えます。双方とも同じ23枚です。</p>
         <p><strong class="text-[#e38787]">《公共の福祉》の罠：</strong> コスト1で次の相手の攻撃系カードを1回無効化しますが、使うたびに<strong>自分の信頼カウンターを1消費</strong>します。最後の1個を使うと<strong>その瞬間に即敗北</strong>します。無効化に成功したら<strong>信頼が1戻ります</strong>（上限3）。</p>
         <p><strong class="text-[#ebd07f]">《社会契約》→《抵抗権》：</strong> 場に《社会契約》がある状態で相手が《公共の福祉》を使うと、自動で破棄され手札に<strong>《抵抗権》（コスト0・3ダメージ）</strong>が加わります。</p>
         <p>《情報公開請求》は防御をすり抜け、《公共の福祉》を解除して信頼を1削ります。相手が構えていなければ1枚引きます。防御の重ねがけはできません。</p>

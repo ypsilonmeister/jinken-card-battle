@@ -666,8 +666,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 .decision-forecast{border-left:3px solid #dcab54;padding-left:.5rem;margin-top:.4rem;color:#ffdaa0}
 .combatant-badges [data-described]{padding:0;background:none;border:0}
 .combatant-badges .hidden{display:none}
-#momentSlot:not(:has(.cb-feedback:not([hidden]))){display:none}
-#momentSlot:has(.cb-feedback:not([hidden])) ~ #actionBanner{display:none}
+#momentSlot:not(:has(:is(.cb-feedback,.cb-moment):not([hidden]))){display:none}
+#momentSlot:has(:is(.cb-feedback,.cb-moment):not([hidden])) ~ #actionBanner{display:none}
 #momentSlot .cb-feedback{position:static;inset:auto;width:100%;margin:0;font-size:.75rem}
 #momentSlot .cb-feedback__panel{box-shadow:none;padding:.25rem .5rem;gap:.1rem}
 #momentSlot .cb-feedback__title{font-size:.85rem}
@@ -683,3 +683,8 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
   #battleLog{flex:1;min-width:0}
   .battle-log-row .log-modal-btn{display:block;color:#ebd07f;border:1px solid #776446;border-radius:.3rem;padding:.15rem .5rem;font-size:.75rem}
 }
+
+/* A previous guard's screen-space frame can linger after the line it encloses
+   has moved. While a settled moment is on the table, keep the meter numbers,
+   not the stale frames/stamps over the board. */
+body:has(#momentSlot .cb-moment:not([hidden])) #fxLayer :is(.fx-frame,.fx-guard-text,.fx-shield,.fx-stamp){visibility:hidden}

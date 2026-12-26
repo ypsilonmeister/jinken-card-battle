@@ -6,6 +6,31 @@
  * カード定義（日本国憲法＋西洋法＋UR神格）
  */
 const CARD_DB = {
+  bocho: {
+    id:'bocho', name:'傍聴の自由', cost:1, type:'権利', isAttack:false,
+    text:'場に残る。出した時に自分の尊厳が相手より低ければ1回復。', flavor:'「補助椅子を一脚、議事堂のいちばん後ろに足した。」',
+    afterPlay:'field', effects:[{op:'custom', handler:'bocho'}]
+  },
+  igi: {
+    id:'igi', name:'異議申立て', cost:2, type:'行使', isAttack:true,
+    text:'相手に1ダメージ。自分が防御中なら、防御を手放して3ダメージにする。信頼は戻らない。', flavor:'「盾を下ろす。発言のために、片手を空けた。」',
+    afterPlay:'discard', effects:[{op:'custom', handler:'igi'}]
+  },
+  shosu: {
+    id:'shosu', name:'少数意見書', cost:2, type:'行使', isAttack:true,
+    text:'相手に1ダメージ。自分の場の権利が相手より少なければ3ダメージ。', flavor:'「採用されなかった一行にだけ、赤い付箋が貼ってある。」',
+    afterPlay:'discard', effects:[{op:'custom', handler:'shosu'}]
+  },
+  kyukai: {
+    id:'kyukai', name:'休会動議', cost:1, type:'行使', isAttack:false,
+    text:'自分の場で最後に出した権利を山札の底に戻し、尊厳を2回復。場が空なら1回復。', flavor:'「議長が閉じたのは、議論ではなく今日の議事録だ。」',
+    afterPlay:'discard', effects:[{op:'custom', handler:'kyukai'}]
+  },
+  toron: {
+    id:'toron', name:'公開討論', cost:2, type:'行使', isAttack:false,
+    text:'自分、相手の順に1枚ずつ引く。自分の信頼が尽きればそこで終了。抱え込み・山札切れの罰則も適用。', flavor:'「発言の機会は平等です。手札の空きまでは保証しません。」',
+    afterPlay:'discard', effects:[{op:'custom', handler:'toron'}]
+  },
   disclosure: {
     id: 'disclosure',
     name: '情報公開請求',
@@ -198,14 +223,14 @@ const CARD_DB = {
   }
 };
 
-// デッキレシピ（21枚構成・テンポよく回せる 改訂版 仕様）
+// デッキレシピ（23枚構成・テンポよく回せる 改訂版 仕様）
 const DECK_TEMPLATE = [
-  'disclosure', 'hyogen', 'hyogen',
-  'shiso', 'shiso',
+  'disclosure', 'hyogen',
+  'shiso', 'bocho',
   'kinro',
   'seizon',
   'byodo',
-  'gakumon', 'gakumon',
+  'gakumon', 'toron',
   'senkyo', 'senkyo',
   'danketsu',
   'kokyo', 'kokyo', 'kokyo',
@@ -213,5 +238,5 @@ const DECK_TEMPLATE = [
   'keiyaku',
   'mokuhi',
   'umaregu',
-  'leviathan'
+  'leviathan', 'igi', 'shosu', 'kyukai'
 ];
