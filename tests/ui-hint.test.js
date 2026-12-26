@@ -108,3 +108,34 @@ test('普通の攻撃にも公開されている黙秘と権利枚数を反映�
   assert.match(decision(game),/10 → 10（黙秘で1軽減）/);
   handOf(game,['hyogen']);assert.match(decision(game),/10 → 9（黙秘で1軽減）/);
 });
+
+function forecast(game){
+  game.run('openCardZoom(state.player.hand[0])');
+  const children=game.byId('zoomCardMount').children.at(-1).children;
+  return children.find(c=>c.className==='decision-forecast')?.textContent ?? '';
+}
+test('山札残り2枚の学問は今敗北ではないが、次の空ドローを発動前に予告',()=>{
+  const game=boot();
+  handOf(game,['gakumon']);game.run("state.player.deck=state.player.deck.slice(0,2);state.player.trust=1;state.player.mana=3");
+  assert.match(forecast(game),/次の自分のターン.*信頼 −1.*信頼0で敗北/);
+  assert.equal(game.byId('zoomCardMount').children.at(-1).children.at(-1).textContent,'《学問の自由》を発動');
+  game.run("playCard('player',state.player.hand[0].uid)");
+  assert.deepEqual([game.run('state.player.trust'),game.run('state.player.deck.length')],[1,0]);
+  assert.match(game.byId('handHint').textContent,/山札0.*次のドローで信頼0で敗北/);
+  game.run("startTurn('player')");assert.equal(game.run('state.gameOver'),true);
+  assert.match(game.run('state.logs.join(" ")'),/空の山札からのドロー.*信頼 1 → 0/);
+});
+test('公開請求で防御を外す場合はドローを予告せず、即敗北と次ターンのリスクを混同しない',()=>{
+  const game=boot();handOf(game,['disclosure']);game.run("state.cpu.shield=true;state.player.deck=state.player.deck.slice(0,1);state.player.trust=1");
+  assert.equal(forecast(game),'');
+  game.run('state.cpu.shield=false');assert.match(forecast(game),/山札は残り0/);
+  game.run('state.player.deck=[]');assert.equal(forecast(game),'');assert.match(decision(game),/即敗北/);
+});
+test('終局後やCPU手番には降臨案内を残さず、手札にないURも表示しない',()=>{
+  const game=boot();handOf(game,['umaregu']);game.run('state.player.hp=2;render()');
+  assert.match(game.byId('handHint').textContent,/降臨/);
+  game.run('state.gameOver=true;render()');assert.equal(game.byId('handHint').textContent,'');
+  game.run("state.gameOver=false;state.active='cpu';render()");assert.equal(game.byId('handHint').textContent,'');
+  game.run("state.active='player'");handOf(game,['leviathan']);game.run('render()');
+  assert.match(game.byId('handHint').textContent,/使える札なし/);
+});

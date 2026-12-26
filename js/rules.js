@@ -10,6 +10,14 @@
   const INITIAL_HAND = 5;
 
   function noop() {}
+  // The optional readout formats only explicit, public values. Tests and the
+  // headless simulation do not need a browser (or the presentation bundle).
+  function changeText(reason, label, before, after) {
+    if (before === after) return '';
+    const readout = global.CardBattleReadout;
+    return readout ? readout.formatChange({reason,label,before,after})
+      : reason + '：' + label + ' ' + before + ' → ' + after;
+  }
 
   function playerLabel(player) {
     return player.id === 'player' ? 'あなた' : 'CPU';
@@ -98,16 +106,21 @@
     for (const c of player.zones.field) {
       if (c.defId === 'kinro' || c.defId === 'keiyaku') bonus += 1;
     }
+    const oldMana = player.resources.mana;
     const newMaxMana = Math.min(MAX_MANA, player.resources.maxMana + 1 + bonus);
     api.setResource(player, 'maxMana', newMaxMana);
     api.setResource(player, 'mana', newMaxMana);
+
+    if (oldMana !== newMaxMana) {
+      h.addLog(changeText('手番開始の世論補充', name+'の世論', oldMana, newMaxMana));
+    }
 
     const shisoCount = player.zones.field.filter((c) => c.defId === 'shiso').length;
     if (shisoCount > 0 && player.resources.hp < MAX_HP) {
       const before = player.resources.hp;
       const after = Math.min(MAX_HP, before + shisoCount);
       api.setResource(player, 'hp', after);
-      h.addLog(`${name}の《思想及び良心の自由》で尊厳が ${shisoCount} 回復。`);
+      h.addLog(changeText('《思想及び良心の自由》',name+'の尊厳',before,after));
       h.emitFx('heal', { side: player.id, amount: after - before });
     }
 
@@ -189,9 +202,10 @@
       gakumon(api, ctx) {
         const actor = ctx.actor;
         const actorName = playerLabel(actor);
+        const initialDeck = actor.zones.deck.length;
         h.drawCard(api, actor, false);
         h.drawCard(api, actor, false);
-        h.addLog(`${actorName}は《学問の自由》で2枚ドロー。`);
+        h.addLog(`${actorName}の《学問の自由》：山札から引いたのは ${initialDeck-actor.zones.deck.length} 枚。`);
       },
 
       senkyo(api, ctx) {
@@ -339,7 +353,7 @@
       onDeckEmpty(api, player) {
         setLossCause(player, 'deckout');
         const newTrust = player.resources.trust - 1;
-        h.addLog(playerLabel(player) + 'は公約を出し尽くした。信頼 −1。');
+        h.addLog(changeText('空の山札からのドロー',playerLabel(player)+'の信頼',Math.max(0,player.resources.trust),Math.max(0,newTrust)));
         h.emitFx('trust', { side: player.id, to: newTrust, cause: 'depletion' });
         api.addResource(player, 'trust', -1);
         if (!h.getDrawSilent()) {
@@ -356,7 +370,7 @@
         }
         setLossCause(player, 'hoard');
         const newTrust = player.resources.trust - 1;
-        h.addLog(playerLabel(player) + 'は公約を抱え込みすぎた。1枚破棄、信頼 −1。');
+        h.addLog(changeText('手札上限を超えてドロー',playerLabel(player)+'の信頼',Math.max(0,player.resources.trust),Math.max(0,newTrust)));
         h.emitFx('trust', { side: player.id, to: newTrust, cause: 'hoard' });
         api.addResource(player, 'trust', -1);
       },

@@ -7,6 +7,7 @@
   <!-- Tailwind CSS -->
   <link rel="stylesheet" href="css/tailwind.css" />
   <link rel="stylesheet" href="engine/feedback.css" />
+  <link rel="stylesheet" href="engine/readout.css" />
   <link rel="stylesheet" href="css/style.css" />
   <script defer src="engine/engine.js"></script>
   <script defer src="js/art.js"></script>
@@ -17,6 +18,7 @@
   <script defer src="js/sound.js" data-optional></script>
   <script defer src="js/fx.js" data-optional></script>
   <script defer src="engine/feedback.js" data-optional></script>
+  <script defer src="engine/readout.js" data-optional></script>
   <script defer src="js/moments.js" data-optional></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/cpu.js"></script>
@@ -31,7 +33,7 @@
       <p class="loading-copy font-serif-jp">奪えば勝てる。ただし、奪いすぎると自分が終わる。</p>
       <div class="loading-cards" aria-hidden="true"><span></span><span></span><span></span></div>
       <label for="loadingProgress">読み込み状況</label>
-      <progress id="loadingProgress" max="13" value="0"></progress>
+      <progress id="loadingProgress" max="14" value="0"></progress>
       <p id="loadingStatus" role="status">読み込んでいます…</p>
       <button id="loadingSkip" type="button" class="btn-antique font-serif-jp">スキップして対戦へ</button>
       <button id="loadingReload" type="button" class="btn-antique font-serif-jp" hidden>再読み込み</button>
@@ -260,14 +262,14 @@
     <!-- CPUステータス & フィールド -->
     <section class="panel-section cpu-panel rounded-xl bg-[#11151b]/75 border border-[#c9a24b]/25 p-2.5 sm:p-3 flex flex-col gap-2">
       <div class="combatant-status">
-        <div class="opponent-face combatant-portrait"><img id="cpuPortrait" src="assets/characters/standard.svg" alt="" /></div>
+        <div class="opponent-face combatant-portrait"><img id="cpuPortrait" src="assets/characters/standard.webp" alt="" /></div>
         <div class="combatant-heading">
           <span id="cpuName" class="font-serif-jp font-bold text-sm text-[#f6f1e3]">ミンナ</span>
           <span id="cpuTitle" class="text-[10px] text-[#c9c0ad]">総合窓口（標準）</span>
         </div>
         <div class="combatant-badges">
-          <span id="cpuShieldBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9e2a2b]/80 border border-[#f0a5a5]/60 text-white">公共の福祉 待機中</span>
-          <span id="cpuSilenceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3b4658] border border-[#8da1be]/60 text-[#d8e3f5]">黙秘中 (-1)</span>
+          <div id="cpuShieldBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9e2a2b]/80 border border-[#f0a5a5]/60 text-white">公共の福祉：攻撃札を1回無効</div>
+          <div id="cpuSilenceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3b4658] border border-[#8da1be]/60 text-[#d8e3f5]">黙秘権：次のダメージ−1</div>
         </div>
         <div class="combatant-resources flex items-center gap-3 text-xs text-[#c9c0ad] mt-0.5">
           <span>手札: <strong id="cpuHandCount" class="text-[#ebd07f]">5</strong></span>
@@ -277,7 +279,7 @@
         <div class="combatant-meters flex items-center gap-4">
           <!-- CPU 信頼カウンター -->
           <div class="combatant-trust flex flex-col items-end">
-            <span class="combatant-trust-label text-[10px] text-[#c9c0ad] mb-0.5">信頼カウンター</span>
+            <button type="button" id="cpuTrustHelp" class="combatant-trust-label trust-help text-[10px] text-[#c9c0ad] mb-0.5" aria-label="信頼が変わる条件を見る">信頼 · 0で敗北 ⓘ</button>
             <div id="cpuTrustChips" class="flex items-center gap-1"></div>
           </div>
           <!-- CPU 尊厳(HP) -->
@@ -313,6 +315,7 @@
     <!-- 中央バトルログ / アクションバナー -->
     <section class="battle-bar rounded-xl bg-[#1a1f28]/90 border border-[#c9a24b]/40 px-3 py-2 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-inner">
       <div class="battle-bar-main flex-1 min-w-0">
+        <div id="momentSlot"></div>
         <div id="actionBanner" class="font-serif-jp text-sm sm:text-base font-bold text-[#f6e3a8] truncate">
           試合開始！ あなたのターンです。世論を消費してカードを出してください。
         </div>
@@ -350,8 +353,8 @@
           <span class="font-serif-jp font-bold text-sm text-[#f6f1e3]">あなた（主権者）</span>
         </div>
         <div class="combatant-badges">
-          <span id="playerShieldBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9e2a2b]/85 border border-[#f0a5a5]/60 text-white">公共の福祉 待機中</span>
-          <span id="playerSilenceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3b4658] border border-[#8da1be]/60 text-[#d8e3f5]">黙秘中 (-1)</span>
+          <div id="playerShieldBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#9e2a2b]/85 border border-[#f0a5a5]/60 text-white">公共の福祉：攻撃札を1回無効</div>
+          <div id="playerSilenceBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#3b4658] border border-[#8da1be]/60 text-[#d8e3f5]">黙秘権：次のダメージ−1</div>
         </div>
         <div class="combatant-resources flex items-center gap-3 text-xs text-[#c9c0ad] mt-0.5">
           <span>手札: <strong id="playerHandCount" class="text-[#ebd07f]">5</strong></span>
@@ -361,7 +364,7 @@
         <div class="combatant-meters flex items-center gap-4">
           <!-- プレイヤー 信頼カウンター -->
           <div class="combatant-trust flex flex-col items-end">
-            <span class="combatant-trust-label text-[10px] text-[#c9c0ad] mb-0.5">信頼カウンター</span>
+            <button type="button" id="playerTrustHelp" class="combatant-trust-label trust-help text-[10px] text-[#c9c0ad] mb-0.5" aria-label="信頼が変わる条件を見る">信頼 · 0で敗北 ⓘ</button>
             <div id="playerTrustChips" class="flex items-center gap-1"></div>
           </div>
           <!-- プレイヤー 尊厳(HP) -->
@@ -447,6 +450,14 @@
     </form>
   </dialog>
 
+  <dialog id="trustGuide" aria-labelledby="trustHeading" closedby="any">
+    <h2 id="trustHeading">信頼の封印</h2>
+    <p>尊厳が残っていても、信頼が0になるとその場で敗北します。</p>
+    <ul><li>《公共の福祉》を構えると −1。相手の攻撃札を防ぐと +1（上限3）。構えを《情報公開請求》で解除されると −1。</li>
+    <li>空の山札から引こうとすると −1。最後の1枚を引いただけでは減りません。</li>
+    <li>手札が8枚以上あるときに引くと、その札を捨てて −1。</li></ul>
+    <form method="dialog"><button class="btn-antique" autofocus>盤面に戻る</button></form>
+  </dialog>
   <!-- バトルログ全件モーダル -->
   <dialog id="logModal" aria-labelledby="logModalTitle" closedby="any">
     <div class="log-modal-head">

@@ -4,7 +4,7 @@
 
 /* 起動時のローディング画面（Issue #10） */
 .loading-screen:not([open]){display:none}
-/* tailwind.css の :root は現状ブラウザに読まれないため、使う色はここでも定義する */
+/* 起動画面の色は、卓上のスタイルとは独立させる */
 .loading-screen{--bg-table:#161a20;--parchment:#f6f1e3;--gold:#c9a24b;--gold-bright:#ebd07f;--crimson:#9e2a2b}
 .loading-screen[open]{display:flex;position:fixed;inset:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border:0;overflow:auto;color:var(--parchment);background-color:var(--bg-table);cursor:pointer}
 .loading-screen::backdrop{background:var(--bg-table)}
@@ -651,3 +651,35 @@ dialog::backdrop{overflow:hidden;overscroll-behavior:contain}
 #decisivePlay:not([hidden]){margin:-.7rem 0 .9rem;padding:.35rem .6rem;border-inline-start:3px solid #c9a24b;color:#f2ddb1;text-align:start;font-size:.86rem;line-height:1.4}
 /* The card-specific final tally replaces the generic tally; keep the trust seals. */
 #decisivePlay:not([hidden]) ~ #gameOverFx .fx-result-text{display:none}
+
+/* The trust seals are interactive help, not a fourth currency. */
+.trust-help {cursor:help;text-decoration:underline dotted;text-underline-offset:2px;position:relative;}
+.trust-help::after {content:'';position:absolute;inset:-4px -2px;}
+.trust-help:focus-visible,#trustGuide button:focus-visible{outline:2px solid gold}
+#trustGuide{width:min(90vw,30rem);max-height:80dvh;overflow:auto;margin:auto;padding:1.15rem;border:1px solid #ba9b58;border-radius:12px;background:#1c2129;color:#f2eadb;font-size:.9rem;line-height:1.55}
+#trustGuide::backdrop{background:#080a0ec9}
+#trustGuide h2{font:700 1.2rem serif;color:#eed089;margin-bottom:.55rem}
+#trustGuide ul{padding-inline-start:1.2rem;list-style:disc;margin:.65rem 0}
+#trustGuide li+li{margin-top:.35rem}
+#trustGuide button{padding:.45rem .8rem;min-height:44px}
+#trustGuide:not([open]){display:none}
+.decision-forecast{border-left:3px solid #dcab54;padding-left:.5rem;margin-top:.4rem;color:#ffdaa0}
+.combatant-badges [data-described]{padding:0;background:none;border:0}
+.combatant-badges .hidden{display:none}
+#momentSlot:not(:has(.cb-feedback:not([hidden]))){display:none}
+#momentSlot:has(.cb-feedback:not([hidden])) ~ #actionBanner{display:none}
+#momentSlot .cb-feedback{position:static;inset:auto;width:100%;margin:0;font-size:.75rem}
+#momentSlot .cb-feedback__panel{box-shadow:none;padding:.25rem .5rem;gap:.1rem}
+#momentSlot .cb-feedback__title{font-size:.85rem}
+@media (max-width:639.98px){
+  .combatant-status:has(.combatant-badges > :not(.hidden)){
+    grid-template-areas:"portrait heading meters" "resources resources resources" "badges badges badges";
+  }
+  .combatant-badges{justify-self:start;max-width:100%}
+  .combatant-badges [data-described] *{white-space:normal}
+}
+@media (min-width:640px){
+  .battle-log-row{display:flex;align-items:center;gap:.5rem}
+  #battleLog{flex:1;min-width:0}
+  .battle-log-row .log-modal-btn{display:block;color:#ebd07f;border:1px solid #776446;border-radius:.3rem;padding:.15rem .5rem;font-size:.75rem}
+}

@@ -52,7 +52,7 @@ const JinkenMoments = (() => {
       const el=document.getElementById('decisivePlay');
       if(el){el.textContent='決着の一手：'+beat.title+' ／ '+beat.detail;el.hidden=false;}
     } else if(typeof CardBattleFeedback!=='undefined'){
-      lane ||= CardBattleFeedback.create({motion:()=>typeof Fx==='undefined'||Fx.motion()!=='reduced'});
+      lane ||= CardBattleFeedback.create({host:document.getElementById('momentSlot'),motion:()=>typeof Fx==='undefined'||Fx.motion()!=='reduced'});
       lane.show(beat);
     }
   }

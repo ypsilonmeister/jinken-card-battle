@@ -7,6 +7,8 @@
 function renderTrustChips(containerId, count, maxCount) {
   const el = document.getElementById(containerId);
   el.innerHTML = '';
+  el.setAttribute('aria-label', '信頼 '+Math.max(0,count)+' / '+maxCount);
+  el.setAttribute('role', 'img');
   for (let i = 0; i < maxCount; i++) {
     const chip = document.createElement('span');
     const active = i < count;
@@ -36,8 +38,8 @@ function renderField(containerId, cards) {
       div.className = `field-card ${c.isContract ? 'contract-card' : ''}`;
       div.dataset.uid = c.uid;
       const extra = c.id === 'kinro'
-        ? `<span class="field-card-meta field-card-overwork text-[9px] text-[#9e2a2b] font-bold">過労 ${c.kinroCounter}/3</span>`
-        : `<span class="field-card-meta field-card-type text-[9px] text-[#554c3d]">${c.type}</span>`;
+        ? `<span class="field-card-meta field-card-overwork text-[9px] text-[#9e2a2b] font-bold" title="毎ターン世論枠+1、過労3で1ダメージ">過労 ${c.kinroCounter}/3</span>`
+        : `<span class="field-card-meta field-card-type text-[9px] text-[#554c3d]">${({shiso:'開始：尊厳+1',seizon:'終了：3まで回復',keiyaku:'世論枠+1・契約'})[c.id] || c.type}</span>`;
       div.innerHTML = `
         <div class="field-card-head flex items-center justify-between gap-1">
           <span class="field-card-cost inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#1d232b] border border-[#ebd07f] text-[#ebd07f] text-[9px] font-bold shrink-0">${c.cost}</span>
@@ -46,7 +48,7 @@ function renderField(containerId, cards) {
         <div class="art-frame field-card-art h-[64px] my-1">
           ${getCardArt(c.id)}
         </div>
-        <div class="field-card-name font-serif-jp font-bold text-[10.5px] leading-tight text-[#1e1b18] line-clamp-2 text-center">《${c.name}》</div>
+        <div class="field-card-name cb-card-title font-serif-jp font-bold text-[10.5px] leading-tight text-[#1e1b18] line-clamp-2 text-center">《${c.name}》</div>
       `;
       div.addEventListener('click', () => openCardZoom(c));
       slot.appendChild(div);
@@ -78,7 +80,7 @@ function renderHand() {
           <span class="hand-card-type px-1.5 py-0.5 rounded text-[10px] font-bold ${typeColor}">${card.type}</span>
           <span class="hand-card-cost inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1d232b] border border-[#ebd07f] text-[#ebd07f] text-xs font-bold shrink-0">${card.cost}</span>
         </div>
-        <div class="hand-card-title font-serif-jp font-black text-[12.5px] leading-snug mb-1.5 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
+        <div class="hand-card-title cb-card-title font-serif-jp font-black text-[12.5px] leading-snug mb-1.5 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
         <div class="art-frame hand-card-art ${card.type === 'UR' ? 'ur-frame' : ''} h-[78px] mb-1.5">
           ${getCardArt(card.id)}
         </div>
@@ -153,6 +155,19 @@ function openOpponentDialog(first = false) {
   document.getElementById('opponentList').scrollTop = 0;
 }
 
+function describeDefences(side) {
+  if (typeof CardBattleReadout === 'undefined') return;
+  for (const [active,suffix,label,detail] of [
+    [state[side].shield,'ShieldBadge','公共の福祉','攻撃札を1回無効'],
+    [state[side].silence,'SilenceBadge','黙秘権','次のダメージ−1']
+  ]) {
+    const host = document.getElementById(side+suffix);
+    if (!active || host.dataset.described) continue;
+    CardBattleReadout.render(host,{effects:[{label,detail,tone:'neutral'}]});
+    host.dataset.described='true';
+  }
+}
+
 function render() {
   renderOpponent();
 
@@ -168,6 +183,7 @@ function render() {
   document.getElementById('cpuDeckCount').textContent = state.cpu.deck.length;
   document.getElementById('cpuShieldBadge').classList.toggle('hidden', !state.cpu.shield);
   document.getElementById('cpuSilenceBadge').classList.toggle('hidden', !state.cpu.silence);
+  describeDefences('cpu');
   renderTrustChips('cpuTrustChips', state.cpu.trust, state.cpu.maxTrust);
   renderField('cpuField', state.cpu.field);
 
@@ -179,6 +195,7 @@ function render() {
   document.getElementById('playerDeckCount').textContent = state.player.deck.length;
   document.getElementById('playerShieldBadge').classList.toggle('hidden', !state.player.shield);
   document.getElementById('playerSilenceBadge').classList.toggle('hidden', !state.player.silence);
+  describeDefences('player');
   renderTrustChips('playerTrustChips', state.player.trust, state.player.maxTrust);
   renderField('playerField', state.player.field);
 
@@ -187,20 +204,20 @@ function render() {
   document.getElementById('endTurnBtn').disabled = state.active !== 'player' || state.gameOver || state.busy;
 
   // ログ
-  document.getElementById('battleLog').innerHTML = state.logs.map(l => `&gt; ${l}`).join('<br>');
+  document.getElementById('battleLog').innerHTML = state.logs.slice(0,6).map(l => `&gt; ${l}`).join('<br>');
 
   // ヒント
   const hintEl = document.getElementById('handHint');
-  const hoarding = state.active === 'player' && !state.gameOver && state.player.hand.length >= 8 && state.player.deck.length > 0;
-  if (hoarding) {
-    hintEl.textContent = `抱え込み注意：このまま終えると次のドローで${state.player.trust <= 1 ? '即敗北' : '信頼 −1'}`;
-  } else if (state.player.hp <= 2 && !state.player.usedUmaregu) {
-    hintEl.textContent = '《生具別尊》降臨条件を満たしています';
-  } else if (state.active === 'player' && !state.gameOver && state.player.hand.some(card => card.id === 'iken' && canPlayCard('player', card))) {
-    hintEl.textContent = '《違憲立法審査権》が発動可能です';
-  } else {
-    hintEl.textContent = '';
-  }
+  const myAction = state.active === 'player' && !state.gameOver && !state.busy;
+  const p = state.player;
+  const penalty = p.trust <= 1 ? '信頼0で敗北' : '信頼 −1';
+  if (!myAction) hintEl.textContent = '';
+  else if (!p.deck.length) hintEl.textContent = '山札0：次のドローで'+penalty;
+  else if (p.hand.length >= JinkenRules.HAND_LIMIT) hintEl.textContent = '抱え込み注意：このまま終えると次のドローで'+penalty;
+  else if (p.hand.some(c => c.id === 'umaregu' && canPlayCard('player',c))) hintEl.textContent = '《生具別尊》降臨条件を満たしています';
+  else if (p.hand.some(c => c.id === 'iken' && canPlayCard('player',c))) hintEl.textContent = '《違憲立法審査権》が発動可能です';
+  else if (!p.hand.some(c => canPlayCard('player',c))) hintEl.textContent = '使える札なし。「ターン終了」で次の手番へ';
+  else hintEl.textContent = '';
 }
 
 // モバイルメニュー開閉の単一ヘルパ（.is-open と aria-expanded を常に同期）
@@ -225,6 +242,14 @@ function openLogModal() {
   });
   dialog.showModal();
   list.scrollTop = 0;
+}
+
+// 信頼の表示そのものが、敗北条件の短い早見表を開く。
+for (const id of ['cpuTrustHelp','playerTrustHelp']) {
+  document.getElementById(id)?.addEventListener('click', () => document.getElementById('trustGuide').showModal());
+}
+if (typeof CardBattleReadout !== 'undefined') {
+  CardBattleReadout.preload(Object.values(CARD_ART_IMAGES));
 }
 
 // イベント登録

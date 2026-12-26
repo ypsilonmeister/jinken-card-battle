@@ -246,8 +246,9 @@ function startGame(seedArg) {
 }
 
 function addLog(msg) {
+  if (!msg) return;
   state.logs.unshift(msg);
-  if (state.logs.length > 6) state.logs.pop();
+  // The inline board shows six entries; the history dialog retains the match.
 }
 
 function setBanner(msg) {
@@ -446,6 +447,6 @@ function endCpuTurn() {
   engine.advancePhase(); // end -> endTurn()（turn + 1、プレイヤーの ready フェイズへ）
   state.busy = false;
   startTurn('player'); // ready -> main（世論成長・思想回復・ドロー）
-  setBanner(`TURN ${state.turn}：あなたのターンです。`);
+  if (!state.gameOver) setBanner(`TURN ${state.turn}：あなたのターンです。`);
   render();
 }

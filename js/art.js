@@ -183,7 +183,7 @@ function openCardZoom(card) {
         <span class="px-2 py-0.5 rounded text-xs font-bold ${typeColor}">${card.type}</span>
         <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#1d232b] border-2 border-[#ebd07f] text-[#ebd07f] text-sm font-bold">${card.cost}</span>
       </div>
-      <div class="font-serif-jp font-black text-lg mb-2 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
+      <div class="cb-card-title font-serif-jp font-black text-lg mb-2 ${card.type === 'UR' ? 'text-[#f4d782]' : 'text-[#1b1712]'}">《${card.name}》</div>
       <div class="art-frame ${card.type === 'UR' ? 'ur-frame' : ''} h-36 mb-3">
         ${getCardArt(card.id)}
       </div>
@@ -197,6 +197,7 @@ function openCardZoom(card) {
   const p=state.player,o=state.cpu;
   if(p.hand.includes(card)&&state.active==='player'&&!state.busy&&!state.gameOver){
     const ok=canPlayCard('player',card), id=card.id;
+    let nextDrawWarning='';
     let msg='世論 '+p.mana+' → '+(p.mana-card.cost);
     if(!ok)msg=card.cost>p.mana?'世論があと'+(card.cost-p.mana)+'必要':id==='kokyo'?'すでに防御中':id==='iken'?'尊厳5以下で発動':p.usedUmaregu?'降臨済み':'尊厳2以下で降臨';
     else if(id==='kokyo')msg+=' ／ 信頼 '+p.trust+' → '+(p.trust-1)+(p.trust===1?'。即敗北します。':'（無効化できれば信頼+1）'+(o.field.some(c=>c.id==='keiyaku')?'。相手に《抵抗権》を渡します。':'')+(p.trust===2?'《情報公開請求》で敗北の危険あり。':''));
@@ -218,7 +219,7 @@ function openCardZoom(card) {
       let hand=p.hand.length-1,deck=p.deck.length,empty=0,hoard=0;
       for(let i=0;i<(id==='gakumon'?2:1);i++){
         if(!deck)empty++;
-        else{deck--;if(hand>=8)hoard++;else hand++;}
+        else{deck--;if(hand>=JinkenRules.HAND_LIMIT)hoard++;else hand++;}
       }
       if(id==='senkyo'){
         // 世論+1はドローの後に付く。ドローで信頼が尽きる時は付かない。
@@ -227,9 +228,15 @@ function openCardZoom(card) {
       }
       if(empty)msg+=' ／ 山札不足で信頼 −'+empty;
       if(hoard)msg+=' ／ 抱え込みで信頼 −'+hoard;
-      if(empty+hoard>=p.trust)msg+='。即敗北します。';
+      const remainingTrust=p.trust-empty-hoard;
+      if(remainingTrust<=0)msg+='。即敗北します。';
+      else if(deck===0) nextDrawWarning='山札は残り0枚。このまま次の自分のターンを迎えると、開始時のドローで信頼 −1'+(remainingTrust===1?'（信頼0で敗北）':'')+'。';
+      else if(hand>=JinkenRules.HAND_LIMIT) nextDrawWarning='このまま手番を終えると手札が満杯。次のドローで信頼 −1'+(remainingTrust===1?'（信頼0で敗北）':'')+'。';
     }
     const d=document.createElement('div');d.id='decision';d.textContent=msg;mount.append(d);
+    if(nextDrawWarning){
+      const warning=document.createElement('p');warning.className='decision-forecast';warning.textContent=nextDrawWarning;d.append(warning);
+    }
     if(ok){const b=document.createElement('button');b.id='commit';b.textContent=msg.includes('即敗北')?'敗北を承知で発動':'《'+card.name+'》を発動';if(msg.includes('即敗北'))b.className='danger';
     b.onclick=()=>{if(state.active==='player'&&!state.busy)playCard('player',card.uid)};d.append(b)}
   }
