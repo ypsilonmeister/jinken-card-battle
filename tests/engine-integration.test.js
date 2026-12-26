@@ -32,7 +32,7 @@ describe('共通エンジン統合（ヘッドレス）', () => {
       const c = g.playerById('cpu');
       assert.equal(p.zones.hand.length, 5);
       assert.equal(c.zones.hand.length, 5);
-      assert.equal(p.zones.deck.length, 16);
+      assert.equal(p.zones.deck.length, DECK_TEMPLATE.length - 5);
       assert.equal(p.resources.mana, 1);
       assert.equal(p.resources.maxMana, 1);
       assert.equal(g.currentPhase().id, 'main');
