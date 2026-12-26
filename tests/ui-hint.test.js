@@ -139,3 +139,14 @@ test('終局後やCPU手番には降臨案内を残さず、手札にないURも
   game.run("state.active='player'");handOf(game,['leviathan']);game.run('render()');
   assert.match(game.byId('handHint').textContent,/使える札なし/);
 });
+
+test('山札が残りわずかになったら、手札下と枚数表示で知らせる', () => {
+  const game = boot();
+  handOf(game, ['hyogen']);
+  game.run('state.player.mana = 10; state.player.deck = state.player.deck.slice(0, 5); render()');
+  assert.equal(game.byId('handHint').textContent, '山札あと5枚：尽きると引くたびに信頼が減ります');
+  assert.equal(game.byId('playerDeckCount').classList.contains('deck-low'), true);
+  game.run('state.player.deck = state.player.deck.concat(createCardInstance("hyogen")); render()');
+  assert.equal(game.byId('handHint').textContent, '');
+  assert.equal(game.byId('playerDeckCount').classList.contains('deck-low'), false);
+});
