@@ -38,6 +38,55 @@ test('リーサルがあればドローより先に使う', () => {
   assert.strictEqual(choose(game), 'hyogen');
 });
 
+// seed 2177 の5ターン目。通常の温存基準（山札を8枚残す）より確定勝利を優先する。
+test('選挙権の世論+1で、手札だけで決着する手順を選ぶ', () => {
+  const hand = ['kokyo', 'seizon', 'leviathan', 'kokyo', 'danketsu', 'shiso', 'senkyo'];
+  for (const top of ['shiso', 'kokyo']) {
+    const game = board({ hand, cpu: { hp: 5, mana: 6 }, player: { hp: 5 }, deck: 7 });
+    game.state.cpu.deck[6] = game.context.createCardInstance(top);
+    assert.ok(game.context.findCpuLethal());
+    const played = playOut(game);
+    assert.deepStrictEqual(played.slice().sort(), ['danketsu', 'leviathan', 'senkyo']);
+    assert.strictEqual(game.state.player.hp, 0);
+  }
+});
+
+test('未知のドローを勝ち札として数えない', () => {
+  const game = board({ hand: ['senkyo'], player: { hp: 2 }, deck: 1 });
+  game.state.cpu.deck = [game.context.createCardInstance('hyogen')];
+  assert.strictEqual(game.context.findCpuLethal(), null);
+});
+
+test('空の山札で選挙権を重ねる時は、ドローごとの信頼を数える', () => {
+  const setup = trust => board({
+    hand: ['senkyo', 'senkyo', 'hyogen'], cpu: { mana: 0, trust }, player: { hp: 2 }, deck: 0
+  });
+  assert.strictEqual(setup(2).context.findCpuLethal(), null);
+  const win = setup(3);
+  assert.deepStrictEqual(playOut(win), ['senkyo', 'senkyo', 'hyogen']);
+  assert.strictEqual(win.state.player.hp, 0);
+  assert.strictEqual(win.state.cpu.trust, 1);
+});
+
+test('手札上限では先に選挙権が手を離れる。上限超過時の信頼切れは勝ち筋にならない', () => {
+  const setup = size => board({
+    hand: filler(['senkyo', 'hyogen'], size), cpu: { mana: 1, trust: 1 }, player: { hp: 2 }, deck: 1
+  });
+  const win = setup(8);
+  assert.deepStrictEqual(playOut(win), ['senkyo', 'hyogen']);
+  assert.strictEqual(win.state.cpu.trust, 1);
+  assert.strictEqual(setup(9).context.findCpuLethal(), null);
+});
+
+test('世論上限で選挙権を空撃ちせず、使った後に補う', () => {
+  const game = board({
+    hand: ['senkyo', 'leviathan', 'iken', 'hyogen'], cpu: { mana: 10, hp: 5 }, player: { hp: 9 }
+  });
+  const played = playOut(game);
+  assert.notStrictEqual(played[0], 'senkyo');
+  assert.strictEqual(game.state.player.hp, 0);
+});
+
 test('防御中で信頼1の相手には情報公開請求で勝つ', () => {
   const game = board({ hand: ['disclosure'], player: { shield: true, trust: 1 } });
   playOut(game);
