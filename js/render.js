@@ -101,6 +101,12 @@ function renderHand() {
 
 // 対戦中の相手の表示。文や絵は変わった時だけ書き換える（セリフを再描画のたびに読み上げさせない）
 function renderOpponent() {
+  if (state.lan) {
+    const portrait=document.getElementById('cpuPortrait');
+    portrait.setAttribute('src','assets/characters/lan.svg'); portrait.alt='人間の対戦相手';
+    for (const [id,text] of Object.entries({cpuName:'対戦相手',cpuTitle:state.seat==='先攻'?'後攻｜LAN対戦':'先攻｜LAN対戦',cpuCreed:'ふたり対戦',cpuLine:state.gameOver?'対戦終了':state.active==='player'?'あなたの手番です':'相手の手番です'})) document.getElementById(id).textContent=text;
+    return;
+  }
   const character = getCpuCharacter(state.cpuCharacterId);
   const portrait = document.getElementById('cpuPortrait');
   if (portrait.getAttribute('src') !== character.portrait) portrait.setAttribute('src', character.portrait);
@@ -173,10 +179,11 @@ const LOW_DECK = 5;
 
 function render() {
   renderOpponent();
+  document.getElementById('cpuField').setAttribute('aria-label', state.lan ? '相手の場' : 'CPUの場');
 
   // ターン表示
   const turnBadge = document.getElementById('turnBadge');
-  turnBadge.textContent = `TURN ${state.turn} / ${state.active === 'player' ? 'あなた' : 'CPU'}`;
+  turnBadge.textContent = `TURN ${state.turn} / ${state.active === 'player' ? 'あなた' : state.lan ? '相手' : 'CPU'}`;
 
   // CPU
   document.getElementById('cpuHpText').textContent = `${state.cpu.hp} / ${state.cpu.maxHp}`;
@@ -207,7 +214,7 @@ function render() {
   document.getElementById('endTurnBtn').disabled = state.active !== 'player' || state.gameOver || state.busy;
 
   // ログ
-  document.getElementById('battleLog').innerHTML = state.logs.slice(0,6).map(l => `&gt; ${l}`).join('<br>');
+  document.getElementById('battleLog').innerHTML = state.logs.slice(0,6).map(l => `&gt; ${String(l).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}`).join('<br>');
 
   // ヒント
   const hintEl = document.getElementById('handHint');
@@ -241,6 +248,8 @@ function openLogModal() {
   const list = document.getElementById('logModalList');
   if (!dialog || !list || !state) return;
   list.innerHTML = '';
+  const header=document.getElementById('logModalTitle');
+  if(header)header.textContent=state.lan?'バトルログ（直近100件）':'バトルログ';
   state.logs.forEach(entry => {
     const p = document.createElement('p');
     p.className = 'log-modal-item';

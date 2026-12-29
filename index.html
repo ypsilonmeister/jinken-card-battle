@@ -24,6 +24,9 @@
   <script defer src="js/moments.js" data-optional></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/cpu.js"></script>
+  <script defer src="js/lan-match.js"></script>
+  <script defer src="js/lan-peer.js"></script>
+  <script defer src="js/lan-ui.js"></script>
   <script defer src="js/render.js"></script>
 </head>
 <body class="table-felt">
@@ -445,12 +448,38 @@
       <h2 id="opponentHeading" class="font-serif-jp">対戦相手を選ぶ</h2>
       <p id="opponentFirstNote" hidden>閉じると標準のミンナと対戦します</p>
     </div>
+    <button type="button" id="lanOpenBtn" class="btn-antique lan-entry">🤝 ふたり対戦（同じWi-Fi）</button>
     <div id="opponentList" class="opponent-list">
       <!-- JSで相手を描画 -->
     </div>
     <form method="dialog" class="opponent-foot">
       <button id="closeOpponentBtn">閉じる</button>
     </form>
+  </dialog>
+
+  <dialog id="lanDialog" aria-labelledby="lanHeading" class="lan-dialog">
+    <h2 id="lanHeading" class="font-serif-jp">ふたり対戦</h2>
+    <p>同じWi-Fiに接続した2台で、片方がホスト、もう片方が参加者になります。</p>
+    <p id="lanStatus" role="status" aria-live="polite"></p>
+    <div id="lanChoose" class="lan-choose">
+      <button type="button" id="lanHost" class="btn-antique">対戦をつくる（先攻）</button>
+      <button type="button" id="lanJoin" class="btn-antique">対戦に参加（後攻）</button>
+    </div>
+    <div id="lanControls" hidden>
+      <div id="lanOutputGroup" hidden>
+        <label for="lanOutput" id="lanOutputLabel">招待コード</label>
+        <textarea readonly id="lanOutput" rows="3" spellcheck="false"></textarea>
+        <button type="button" id="lanCopy" class="btn-antique">コードをコピー</button>
+        <button type="button" id="lanShare" class="btn-antique" hidden>端末の共有メニュー</button>
+      </div>
+      <div id="lanInputGroup">
+        <label for="lanInput" id="lanInputLabel">相手からのコード</label>
+        <textarea id="lanInput" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <button type="button" id="lanApply" class="btn-antique">接続する</button>
+      </div>
+    </div>
+    <p class="lan-note">接続コードは相手だけに渡してください。サーバー不要。通信が切れたら対戦を終了します。</p>
+    <button type="button" id="lanBack" class="btn-antique">閉じる</button>
   </dialog>
 
   <dialog id="trustGuide" aria-labelledby="trustHeading" closedby="any">

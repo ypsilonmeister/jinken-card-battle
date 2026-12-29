@@ -10,7 +10,7 @@ const Fx = (() => {
   const EDGE = 24;
 
   const $ = (id) => document.getElementById(id);
-  const label = (side) => (side === 'player' ? 'あなた' : 'CPU');
+  const label = (side) => (side === 'player' ? 'あなた' : (typeof state !== 'undefined' && state?.lan ? '相手' : 'CPU'));
   const opponent = (side) => (side === 'player' ? 'cpu' : 'player');
 
   let queue = [];
