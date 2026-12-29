@@ -1,5 +1,5 @@
-// LAN authoritative match. No transport, DOM or CPU dependencies.
-// Only per-seat views leave the authority; the engine/seed/log/RNG never do.
+// Jinken rules, public events and game-specific viewer projection.
+// The optional engine LAN authority owns turn validation and hidden-information filtering.
 (function (global) {
   'use strict';
   const SEATS = ['player', 'cpu'];
@@ -7,18 +7,10 @@
   const neutral = text => String(text).replaceAll('あなた', '先攻').replaceAll('CPU', '後攻');
   function create({ engineFactory, rules, cardDb, deckTemplate, seed, token }) {
     const logs = ['双方とも尊厳10、信頼3、手札5枚。'];
-    let banner = '対戦開始。先攻の手番です。', ending = null, revision = 0;
-    let lastPlay = null, effects = [];
-    const tokens = new Map();
-    const ids = new Set();
-    function opaque(uid) {
-      if (!tokens.has(uid)) {
-        let id;
-        do { id = token(); } while (ids.has(id));
-        ids.add(id); tokens.set(uid, id);
-      }
-      return tokens.get(uid);
-    }
+    let banner = '対戦開始。先攻の手番です。', ending = null;
+    let effects = [], authority;
+    const opaque = rawUid => authority.tokenFor(rawUid);
+    const shared = global.CardBattleLanMatch || (typeof require === 'function' && require('../engine/lan-match.js'));
     const eng = engineFactory.createGame({
       seed, players: SEATS.map(id => ({ id, name: label(id) })),
       cardDefs: rules.buildEngineCardDefs(cardDb),
@@ -42,58 +34,42 @@
       }),
     });
     eng.start(); eng.advancePhase(); eng.checkWin();
-    function card(inst) {
-      return { id: inst.defId, uid: opaque(inst.uid), kinroCounter: inst.meta?.kinroCounter || 0 };
+    function card(c) {
+      return { id: c.id, uid: c.uid, kinroCounter: c.meta?.kinroCounter || 0 };
     }
-    function side(id, own) {
-      const p = eng.playerById(id), r = p.resources;
+    function side(p, own) {
+      const r = p.resources;
       return {
         hp: r.hp, maxHp: rules.MAX_HP, trust: r.trust, maxTrust: rules.MAX_TRUST,
         mana: r.mana, maxMana: r.maxMana, shield: r.shield > 0,
         silence: p.states.some(s => s.id === 'silence'), usedUmaregu: r.usedUmaregu > 0,
-        deckCount: p.zones.deck.length, handCount: p.zones.hand.length,
-        field: p.zones.field.map(card),
-        ...(own ? { hand: p.zones.hand.map(c => ({ ...card(c), playable: eng.canPlay(p, c).ok })) } : {}),
+        deckCount: p.counts.deck, handCount: p.counts.hand, field: p.zones.field.map(card),
+        ...(own ? { hand: p.zones.hand.map(c => ({ ...card(c), playable: c.playable })) } : {}),
       };
     }
-    function view(seat) {
-      if (!SEATS.includes(seat)) throw new Error('invalid seat');
-      const other = seat === 'player' ? 'cpu' : 'player';
-      return {
-        revision, turn: eng.state.turn, active: eng.currentPlayer().id === seat ? 'player' : 'cpu',
-        gameOver: eng.state.over, player: side(seat, true), cpu: side(other, false),
-        logs: logs.slice(0, 100), banner, seat: label(seat),
-        result: ending ? { winner: ending.winner === seat ? 'player' : 'cpu', ending: ending.ending } : null,
-        effects: effects.map(e=>({...e,side:e.side===seat?'player':'cpu'})),
-        lastPlay: lastPlay ? { id: lastPlay.id, side: lastPlay.seat === seat ? 'player' : 'cpu' } : null,
-      };
-    }
-    function act(seat, action) {
-      if (!SEATS.includes(seat) || !action || typeof action !== 'object' ||
-          action.revision !== revision || eng.state.over || eng.currentPlayer().id !== seat ||
-          eng.currentPhase().id !== 'main') return false;
-      if (action.kind === 'play') {
-        if (typeof action.uid !== 'string') return false;
-        const p = eng.playerById(seat);
-        const c = p.zones.hand.find(x => opaque(x.uid) === action.uid);
-        if (!c || !eng.canPlay(p, c).ok) return false;
-        effects = []; lastPlay = { id: c.defId, seat };
-        if (!eng.playCard(seat, c.uid).ok) return false;
-      } else if (action.kind === 'end') {
-        effects = []; lastPlay = null;
-        eng.advancePhase(); // main -> end, including end effects
-        eng.checkWin();
-        if (!eng.state.over) {
-          eng.advancePhase(); // ready of next seat
-          if (!eng.state.over) eng.advancePhase(); // main, start effects
-          eng.checkWin();
-        }
-        banner = eng.state.over ? '対戦終了。' : label(eng.currentPlayer().id) + 'の手番です。';
-      } else return false;
-      revision += 1;
-      return true;
-    }
-    return Object.freeze({ view, act });
+    authority = shared.create({
+      game: eng, seats: SEATS, token,
+      policy: {
+        resources: ['hp', 'trust', 'mana', 'maxMana', 'shield', 'usedUmaregu'],
+        stateFields: { silence: [] }, publicZones: ['field'], countZones: ['deck', 'hand'],
+        cardMeta: ['kinroCounter'],
+      },
+      beforeAction() { effects = []; },
+      afterAction({ kind }) {
+        if (kind === 'end') banner = eng.state.over ? '対戦終了。' : label(eng.currentPlayer().id) + 'の手番です。';
+      },
+      project({ turn, active, over, seat, own, other, lastPlay }) {
+        const relative = actual => actual === seat ? 'player' : 'cpu';
+        return {
+          turn, active: relative(active), gameOver: over, player: side(own, true), cpu: side(other, false),
+          logs: logs.slice(0, 100), banner, seat: label(seat),
+          result: ending ? { winner: relative(ending.winner), ending: ending.ending } : null,
+          effects: effects.map(e => ({ ...e, side: relative(e.side) })),
+          lastPlay: lastPlay ? { id: lastPlay.id, side: relative(lastPlay.seat) } : null,
+        };
+      },
+    });
+    return authority;
   }
   const api = { create };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
