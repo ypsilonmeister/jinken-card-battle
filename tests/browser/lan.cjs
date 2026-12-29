@@ -42,7 +42,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     await a.locator('#lanInput').fill(await b.locator('#lanOutput').inputValue());
     await a.locator('#lanApply').click();
     await Promise.all([a.waitForFunction(()=>state.lan===true),b.waitForFunction(()=>state.lan===true)]);
-    assert.equal(await a.locator('#lanDialog').isVisible(),false);assert.equal(await b.locator('#lanDialog').isVisible(),false);
+    await Promise.all([a,b].map(p=>p.locator('#lanDialog').waitFor({state:'hidden'})));
   }
   function snapshot(p){return p.evaluate(()=>({turn:state.turn,active:state.active,gameOver:state.gameOver,
     me:{hp:state.player.hp,trust:state.player.trust,mana:state.player.mana,hand:state.player.hand.length,deck:state.player.deck.length,field:state.player.field.map(c=>c.id)},
@@ -82,7 +82,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
         // Send a forged stale operation through the actual encrypted channel.
         const prev=await a.evaluate(()=>__wire.filter(x=>x.type==='view').at(-1).view);
         const count=await a.evaluate(()=>__wire.length);
-        await b.evaluate(r=>__channel.send(JSON.stringify({version:1,type:'action',action:{kind:'end',revision:r-1}})),prev.revision);
+        await b.evaluate(r=>__channel.send(JSON.stringify({version:1,gameId:'jinken-v1',type:'action',action:{kind:'end',revision:r-1}})),prev.revision);
         await a.waitForFunction(n=>__wire.length>n,count);
         const response=await a.evaluate(()=>__wire.filter(x=>x.type==='view').at(-1));
         assert.equal(response.rejected,true);assert.deepEqual(response.view,prev);
@@ -107,7 +107,19 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     assert.equal(await a.evaluate(()=>state.gameOver),false);
     assert.equal(await a.locator('#endTurnBtn').isDisabled(),true);
     await a.locator('#lanBack').click();assert.equal(await a.evaluate(()=>!!state.lan),false);
+    // LAN is optional: a fresh page without any LAN module still has a playable CPU match.
+    const solo=await browser.newContext({viewport:{width:390,height:844}});
+    await solo.route('**/lan-*.js',r=>r.abort());
+    const soloPage=await solo.newPage();
+    soloPage.on('pageerror',e=>errors.push(e.message));
+    await soloPage.goto(url);
+    await soloPage.locator('#opponentModal').waitFor({state:'visible'});
+    assert.equal(await soloPage.locator('#lanOpenBtn').isVisible(),false);
+    await soloPage.locator('#closeOpponentBtn').click();
+    await soloPage.locator('#endTurnBtn').click();
+    await soloPage.waitForFunction(()=>state.turn>1 && !state.lan);
+    await solo.close();
     assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({actions,hostPlayed,guestPlayed,fullMatch:true,privacy:'wire + view',desktop:'1366x800',mobile:'390x844',disconnect:'during + after',errors}));
+    console.log(JSON.stringify({actions,hostPlayed,guestPlayed,fullMatch:true,privacy:'wire + view',desktop:'1366x800',mobile:'390x844',disconnect:'during + after',cpuWithoutLan:true,errors}));
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

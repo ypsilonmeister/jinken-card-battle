@@ -2,7 +2,7 @@
 const test=require('node:test'), assert=require('node:assert/strict');
 const {loadGame}=require('./helpers/load-game');
 const {create}=require('../js/lan-match');
-const {encode,decode}=require('../js/lan-peer');
+const {encode,decode}=require('../engine/lan-peer');
 
 function fixture(seed=73){
   const g=loadGame(); g.startGame(seed);

@@ -9,6 +9,7 @@ const vm = require('node:vm');
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const bootSource = html.match(/<script id="loadingBoot">([\s\S]*?)<\/script>/)[1];
+const LAN = ['engine/lan-match.js', 'engine/lan-peer.js', 'engine/lan-session.js', 'engine/lan-lobby.js', 'js/lan-match.js', 'js/lan-ui.js'];
 const SCRIPT_PATHS = [
   'engine/engine.js',
   'js/art.js',
@@ -22,10 +23,10 @@ const SCRIPT_PATHS = [
   'js/moments.js',
   'js/game.js',
   'js/cpu.js',
-  'js/lan-match.js', 'js/lan-peer.js', 'js/lan-ui.js',
+  ...LAN,
   'js/render.js',
 ];
-const OPTIONAL = ['js/sound.js', 'js/fx.js', 'engine/feedback.js', 'engine/moment.js', 'engine/readout.js', 'js/moments.js']; // 演出。失敗しても起動する
+const OPTIONAL = ['js/sound.js', 'js/fx.js', 'engine/feedback.js', 'engine/moment.js', 'engine/readout.js', 'js/moments.js', ...LAN]; // 演出・LANが失敗してもCPU戦を起動
 
 function target(props = {}) {
   const listeners = {};
@@ -210,7 +211,7 @@ test('起動前のスキップは予約し、startGame の後に閉じる', () =
   assert.deepEqual(page.calls, ['startGame', 'close']);
 });
 
-test('演出のスクリプトが取得や実行に失敗しても、対戦は始まる', () => {
+test('演出・LANのスクリプトが取得や実行に失敗しても、CPU戦は始まる', () => {
   for (const name of OPTIONAL) {
     const page = setup();
     page.window.emit('error', { filename: page.scripts[SCRIPT_PATHS.indexOf(name)].src });
@@ -312,6 +313,6 @@ test('読み込むのは 宣言済みの defer スクリプトと CSS だけで�
   assert.deepEqual(external, SCRIPT_PATHS.map((scriptPath) =>
     `<script defer src="${scriptPath}"${OPTIONAL.includes(scriptPath) ? ' data-optional' : ''}>`));
   const styles = [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(styles, ['css/tailwind.css', 'engine/feedback.css', 'engine/moment.css', 'engine/readout.css', 'css/style.css']);
+  assert.deepEqual(styles, ['css/tailwind.css', 'engine/feedback.css', 'engine/moment.css', 'engine/readout.css', 'engine/lan-lobby.css', 'css/style.css']);
   assert.ok(html.indexOf('<dialog id="loadingScreen"') < html.indexOf('<script id="loadingBoot">'));
 });

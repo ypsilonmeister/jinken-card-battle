@@ -699,16 +699,12 @@ body:has(#momentSlot .cb-moment:not([hidden])) #fxLayer :is(.fx-frame,.fx-guard-
 
 /* Same-Wi-Fi duel: settings use the board's dark palette and native dialog. */
 .lan-entry { margin: .5rem 1rem; min-height: 44px; border-radius: .6rem; padding: .6rem; }
-.lan-dialog { width: min(92vw, 32rem); max-height: 90dvh; overflow:auto; padding: 1rem;
-  border: 1px solid #c9a24b; border-radius: 1rem; color:#f6f1e3; background:#181d24; }
-.lan-dialog::backdrop { background:#000b; }
-.lan-dialog h2 { font-size:1.35rem; color:#ebd07f; font-weight:bold; margin-bottom:.5rem; }
-.lan-dialog p { margin:.5rem 0; font-size:.9rem; }
-.lan-dialog #lanStatus { min-height:2.5rem; background:#242b36; border-radius:.5rem; padding:.5rem; }
-.lan-choose { display:grid; gap:.5rem; }
-.lan-dialog button { min-height:44px; padding:.5rem .8rem; border-radius:.5rem; width:100%; margin:.25rem 0; }
-.lan-dialog button:disabled { opacity:.4; cursor:not-allowed; }
-.lan-dialog label { display:block; margin-top:.75rem; color:#ebd07f; font-size:.9rem; }
-.lan-dialog textarea { display:block; width:100%; resize:vertical; max-height:10rem; background:#11151b; color:#f6f1e3; border:1px solid #8c7444; border-radius:.4rem; margin:.25rem 0; padding:.4rem; font-family:monospace; font-size:.8rem; }
-.lan-dialog .lan-note { font-size:.75rem; color:#c9c0ad; }
-.lan-dialog [hidden] { display:none !important; }
+.lan-entry[hidden] { display: none; }
+/* Keep the human-rights board's gold controls on the shared lobby. */
+#lanDialog h2 { font-family: "Noto Serif JP", serif; }
+#lanDialog button {
+  background: linear-gradient(180deg, #d7b25a, #b38b34);
+  color: #1b1509; border: 1.5px solid #f0d890;
+  box-shadow: 0 4px 12px rgb(0 0 0 / .4);
+}
+#lanDialog button:hover:not(:disabled) { filter: brightness(1.08); }
