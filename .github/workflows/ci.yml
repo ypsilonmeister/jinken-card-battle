@@ -60,3 +60,10 @@ jobs:
           assert "人権カードバトル" in html, "title text not found"
           print("HTML parse and required elements OK")
           PYEOF
+
+      - name: Browser LAN duel (two isolated Chromium contexts)
+        run: |
+          deps="$RUNNER_TEMP/jinken-playwright"
+          npm install --prefix "$deps" --no-save --no-package-lock playwright@1.66.1
+          "$deps/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$deps/node_modules" node tests/browser/lan.cjs

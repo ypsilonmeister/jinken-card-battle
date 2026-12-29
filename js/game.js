@@ -211,6 +211,7 @@ function getEngine() {
 }
 
 function startGame(seedArg) {
+  if (typeof JinkenLan !== 'undefined') JinkenLan.leave();
   emitFx('reset');
   try { if (typeof JinkenMoments !== 'undefined') JinkenMoments.clear(); } catch (e) { console.warn(e); }
   const seed = (typeof seedArg === 'number' && Number.isFinite(seedArg))
@@ -359,6 +360,7 @@ function showGameOver(winner, reason, epilogue = '') {
  * カード使用可否判定（コスト・カード条件の判定のみをエンジンへ委譲）
  */
 function canPlayCard(sideKey, card) {
+  if (state?.lan) return sideKey === 'player' && !!card?.playable;
   if (!engine || !card) return false;
   const player = engine.playerById(sideKey);
   if (!player) return false;
@@ -370,6 +372,7 @@ function canPlayCard(sideKey, card) {
  * カードプレイ処理
  */
 function playCard(sideKey, cardUid) {
+  if (state?.lan) { if (sideKey === 'player') JinkenLan.action('play', cardUid); return; }
   if (!engine || engine.state.over) return;
   const player = engine.playerById(sideKey);
   if (!player) return;
@@ -421,6 +424,7 @@ function endTurnEffects(sideKey) {
  * プレイヤーのターン終了ボタン
  */
 function onPlayerEndTurn() {
+  if (state?.lan) { JinkenLan.action('end'); return; }
   if (!engine || state.gameOver || state.active !== 'player' || state.busy) return;
   state.busy = true;
   engine.advancePhase(); // main -> end（過労・生存権処理）

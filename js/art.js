@@ -248,6 +248,7 @@ function openCardZoom(card) {
       else if(deck===0) nextDrawWarning='山札は残り0枚。このまま次の自分のターンを迎えると、開始時のドローで信頼 −1'+(remainingTrust===1?'（信頼0で敗北）':'')+'。';
       else if(hand>=JinkenRules.HAND_LIMIT) nextDrawWarning='このまま手番を終えると手札が満杯。次のドローで信頼 −1'+(remainingTrust===1?'（信頼0で敗北）':'')+'。';
     }
+    if(state.lan) msg=msg.replaceAll('CPU','相手');
     const d=document.createElement('div');d.id='decision';d.textContent=msg;mount.append(d);
     if(nextDrawWarning){
       const warning=document.createElement('p');warning.className='decision-forecast';warning.textContent=nextDrawWarning;d.append(warning);

@@ -1,6 +1,6 @@
 // Public facts only. These captions describe settled effects; they never adjudicate a card.
 const JinkenMoments = (() => {
-  const who = side => side === 'player' ? 'あなた' : 'CPU';
+  const who = side => side === 'player' ? 'あなた' : (typeof state !== 'undefined' && state?.lan ? '相手' : 'CPU');
   const other = side => side === 'player' ? 'cpu' : 'player';
   let lane, flourish;
   function snapshot(state) {

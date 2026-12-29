@@ -22,6 +22,7 @@ const SCRIPT_PATHS = [
   'js/moments.js',
   'js/game.js',
   'js/cpu.js',
+  'js/lan-match.js', 'js/lan-peer.js', 'js/lan-ui.js',
   'js/render.js',
 ];
 const OPTIONAL = ['js/sound.js', 'js/fx.js', 'engine/feedback.js', 'engine/moment.js', 'engine/readout.js', 'js/moments.js']; // 演出。失敗しても起動する
