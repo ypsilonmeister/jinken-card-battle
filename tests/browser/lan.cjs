@@ -27,7 +27,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     await p.goto(url);await p.locator('#lanOpenBtn').waitFor({state:'visible'});
     return {c,p};
   }
-  async function connect(host,guest){
+  async function connect(host,guest,qr=false){
     const a=host.p,b=guest.p;
     await a.locator('#lanOpenBtn').click();await b.locator('#lanOpenBtn').click();
     await a.locator('#lanHost').click();await b.locator('#lanJoin').click();
@@ -35,12 +35,38 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     const offer=await a.locator('#lanOutput').inputValue();
     await b.locator('#lanInput').fill('not a code');await b.locator('#lanApply').click();
     assert.match(await b.locator('#lanStatus').innerText(),/コード/);
-    await b.locator('#lanInput').fill(offer);await b.locator('#lanApply').click();
-    await b.waitForFunction(()=>document.querySelector('#lanOutput').value.startsWith('CB-LAN1.'));
-    await a.locator('#lanInput').fill('invalid');await a.locator('#lanApply').click();
-    assert.match(await a.locator('#lanStatus').innerText(),/コード/);
-    await a.locator('#lanInput').fill(await b.locator('#lanOutput').inputValue());
-    await a.locator('#lanApply').click();
+    if(qr){
+      // Use the actual rendered QR pixels (not the code string) through the game
+      // camera pipeline. Only replace the hardware camera with a MediaStream.
+      const transfer=async(src,dst)=>{
+        const png=(await src.locator('#lanQrPicture canvas').screenshot()).toString('base64');
+        await dst.evaluate(async png=>{
+          const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();
+          const canvas=document.createElement('canvas');canvas.width=canvas.height=640;
+          const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+          const draw=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,640,640);ctx.drawImage(img,64,64,512,512);};
+          draw();
+          Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
+            const stream=canvas.captureStream(15);const track=window.__cameraTrack=stream.getVideoTracks()[0];
+            const tick=()=>{if(track.readyState!=='ended'){draw();setTimeout(tick,80);}};tick();
+            return stream;
+          }});
+        },png);
+        await dst.locator('#lanScan').click();
+        await dst.waitForFunction(()=>window.__cameraTrack?.readyState==='ended');
+        assert.equal(await dst.evaluate(()=>document.querySelector('#lanVideo').srcObject),null);
+      };
+      await transfer(a,b);
+      await b.waitForFunction(()=>document.querySelector('#lanOutput').value.startsWith('CB-LAN1.'));
+      await transfer(b,a);
+    }else{
+      await b.locator('#lanInput').fill(offer);await b.locator('#lanApply').click();
+      await b.waitForFunction(()=>document.querySelector('#lanOutput').value.startsWith('CB-LAN1.'));
+      await a.locator('#lanInput').fill('invalid');await a.locator('#lanApply').click();
+      assert.match(await a.locator('#lanStatus').innerText(),/コード/);
+      await a.locator('#lanInput').fill(await b.locator('#lanOutput').inputValue());
+      await a.locator('#lanApply').click();
+    }
     await Promise.all([a.waitForFunction(()=>state.lan===true),b.waitForFunction(()=>state.lan===true)]);
     await Promise.all([a,b].map(p=>p.locator('#lanDialog').waitFor({state:'hidden'})));
   }
@@ -51,7 +77,7 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     hidden:state.cpu.hand.every(c=>c===null)&&state.cpu.deck.every(c=>c===null)&&state.player.deck.every(c=>c===null)}));}
   try{
     const host=await create(false),guest=await create(true);
-    await connect(host,guest);
+    await connect(host,guest,true);
     const a=host.p,b=guest.p;
     let actions=0, hostPlayed=0,guestPlayed=0, forgedChecked=false;
     while(actions++<250){
@@ -120,6 +146,6 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=
     await soloPage.waitForFunction(()=>state.turn>1 && !state.lan);
     await solo.close();
     assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({actions,hostPlayed,guestPlayed,fullMatch:true,privacy:'wire + view',desktop:'1366x800',mobile:'390x844',disconnect:'during + after',cpuWithoutLan:true,errors}));
+    console.log(JSON.stringify({actions,hostPlayed,guestPlayed,fullMatch:true,qrExchange:true,manualReconnect:true,privacy:'wire + view',desktop:'1366x800',mobile:'390x844',disconnect:'during + after',cpuWithoutLan:true,errors}));
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
